@@ -9,6 +9,26 @@ export const PROMPT_TOPICS: Record<WorkType, string[]> = {
   artwork:     ['Concept', 'Mood', 'Composition', 'Color'],
 };
 
+export type AiMode = 'muse' | 'spark';
+
+const STORY_HELP = [
+  'Next line', 'Continue the scene', 'Character', 'Plot twist', 'Dialogue',
+  'Description', 'Change of direction', 'Ask me questions',
+];
+
+/**
+ * The kinds of help The Spark offers. Artwork has none: there is no manuscript
+ * to read. The server's prompt hints use the same names.
+ */
+export const SPARK_HELP: Record<WorkType, string[]> = {
+  poetry:      ['Next line', 'Description', 'Change of direction', 'Ask me questions'],
+  screenplay:  STORY_HELP,
+  playlet:     STORY_HELP,
+  long_work:   STORY_HELP,
+  short_story: STORY_HELP,
+  artwork:     [],
+};
+
 export const PROMPT_PLACEHOLDERS: Record<WorkType, string> = {
   poetry:      'A quiet grief that blooms like a flower…',
   screenplay:  'A tense standoff in a diner at midnight…',

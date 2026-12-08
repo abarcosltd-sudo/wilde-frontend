@@ -15,7 +15,10 @@ import CommentButton from '@/features/comments/components/CommentButton';
 import { formatCount } from '@/utils';
 import { Work } from '@/types';
 import Avatar from '@/components/ui/Avatar';
+import PremiumBadge from '@/components/ui/PremiumBadge';
 import Button from '@/components/ui/Button';
+import RepostButton from '@/components/ui/RepostButton';
+import LeaveCollaboration from '@/features/collaboration/components/LeaveCollaboration';
 import IconButton from '@/components/ui/IconButton';
 import { Skeleton, SkeletonScreen, ProseSkeleton } from '@/components/ui/Skeleton';
 import { formatCurrency, sanitizeHtml, truncateHtml } from '@/utils';
@@ -114,7 +117,9 @@ const ReadWorkPage: React.FC = () => {
             <div className="animate-fade-in">
               <div className="flex items-center gap-2 mb-4">
                 <Avatar src={author?.photoURL} name={author?.displayName} size="sm" />
-                <span className="text-sm font-medium">{author?.displayName ?? '…'}</span>
+                <span className="text-sm font-medium">
+                  {author?.displayName ?? '…'}<PremiumBadge user={author} />
+                </span>
 
                 <div className="flex items-center gap-3 ml-auto text-xs text-wilde-muted">
                   <CommentButton work={work} iconClass="text-base" />
@@ -126,12 +131,14 @@ const ReadWorkPage: React.FC = () => {
                     <IonIcon icon={isLiked ? heart : heartOutline} aria-hidden="true" className="text-base" />
                     {formatCount(work.likeCount ?? 0)}
                   </button>
+                  <RepostButton work={work} iconClass="text-base" />
                   <span className="flex items-center gap-1">
                     <IonIcon icon={eyeOutline} aria-hidden="true" className="text-base" />
                     {formatCount(work.viewCount ?? 0)}
                   </span>
                 </div>
               </div>
+              <LeaveCollaboration work={work} />
               {work.coverImageUrl && (
                 <img src={work.coverImageUrl} alt={work.title}
                   className="w-full rounded-2xl mb-5 object-cover max-h-72" />

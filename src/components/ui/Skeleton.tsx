@@ -113,7 +113,7 @@ export const MarketGridSkeleton: React.FC<{ count?: number }> = ({ count = 4 }) 
   </div>
 );
 
-/** Mirrors the horizontal "Trending Creatives" rail on Home. */
+/** Mirrors the horizontal people rail on Home. */
 export const CreatorRailSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => (
   <div className="flex gap-3 pb-2">
     {Array.from({ length: count }, (_, i) => (

@@ -20,6 +20,7 @@ import { ROUTES } from '@/constants';
  */
 const PUBLIC_ITEMS = [
   'Your display name, username, photo, bio and creative roles',
+  'Whether you are a Premium member, on which plan and until when',
   'Your follower and following counts, and who follows whom',
   'Any work you have published, including its title, cover and text',
   'Reviews other creatives have left on your profile',
@@ -27,14 +28,14 @@ const PUBLIC_ITEMS = [
 ];
 
 const SIGNED_IN_ITEMS = [
-  'Which works you have liked',
+  'Which works you have liked and reposted, which are also listed on your profile',
   'Which groups you have joined',
   'Which jobs you have applied to',
 ];
 
 const PRIVATE_ITEMS = [
   'Your notifications and your writing streak',
-  'Your writing reminders and your AI prompt history',
+  'Your writing reminders and your AI prompt history, and a count of the prompts you used today',
   'Your orders: visible to you and to the other side of the sale',
   'Hire requests: visible to you and to the person you contacted',
 ];
@@ -48,7 +49,10 @@ const SHARED_ITEMS = [
   'Google (Firebase) hosts sign-in, the database and uploaded images',
   'Paystack or Flutterwave receive your email address and the amount when you pay ' +
     '(Flutterwave also receives your name). They handle your card details; WILDE never sees them',
-  'OpenAI receives the text of any AI prompt you generate',
+  'OpenAI receives what you type into Wilde AI. When you use The Spark it also receives the end of ' +
+    'the work you are writing (up to 8,000 characters), including unpublished writing. WILDE keeps ' +
+    'your request and the reply, not that copy of your writing. OpenAI says it does not train its ' +
+    'models on what is sent this way, and may keep it for up to 30 days to check for abuse',
 ];
 
 const Section: React.FC<{

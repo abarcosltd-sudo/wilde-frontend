@@ -56,9 +56,30 @@ const FAQS: { q: string; a: string }[] = [
      + 'the collaborator row, and tapping it opens a shared view of the work with comments.',
   },
   {
+    q: 'What shows on my profile?',
+    a: 'Works holds what you published and published works you collaborated on. Other '
+     + 'people\'s work that you like or repost is listed separately, under Likes and Reposts, '
+     + 'where signed-in users can see it. If someone added you as a collaborator and you '
+     + 'would rather not be, open the work and tap Leave.',
+  },
+  {
     q: 'How do I export my work?',
     a: 'Tap the download icon in the Writing Studio. PDF opens your print dialog — choose '
-     + '"Save as PDF". Word and plain text download directly.',
+     + '"Save as PDF". Word and plain text download directly. Export may be limited to '
+     + 'Premium members; the Premium page says what applies now.',
+  },
+  {
+    q: 'How does Premium work?',
+    a: 'Open Settings, then Premium, to see the monthly and yearly prices and what is '
+     + 'included. You are not charged automatically: pay again when you want to continue, '
+     + 'and any time left is added on. If it ends, nothing you wrote is locked or deleted.',
+  },
+  {
+    q: 'What is Wilde AI?',
+    a: 'A creative companion in the Writing Studio. The Muse offers ideas and questions before '
+     + 'you start. The Spark, or the Unblock Me button, reads the end of what you have written and '
+     + 'suggests ways on, including three options for the next line. It never adds anything to '
+     + 'your work: you do the writing.',
   },
   {
     q: 'What is a streak?',

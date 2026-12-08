@@ -51,7 +51,8 @@ const HireButton: React.FC<Props> = ({ toUserId, subject, className }) => {
 
           <p className="text-xs text-wilde-muted mb-3">
             About <span className="font-semibold text-wilde-black">{subject}</span>. They'll see
-            this in their notifications.
+            this in their notifications. Asking a question costs nothing — use Buy when you're
+            ready to commission the work.
           </p>
 
           <label htmlFor="hire-message" className="text-xs font-semibold mb-1 block">

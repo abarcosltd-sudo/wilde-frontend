@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   addDoc,
   increment,
+  arrayRemove,
   onSnapshot,
   Timestamp,
 } from 'firebase/firestore';
@@ -40,6 +41,7 @@ export const Collections = {
   NOTIFICATIONS:        'Notifications',
   REVIEWS:              'Reviews',
   LIKES:                'Likes',
+  REPOSTS:              'Reposts',
   HIRE_REQUESTS:        'HireRequests',
 } as const;
 
@@ -105,4 +107,4 @@ export const subscribeToQuery = <T>(
   return onSnapshot(q, snap => onData(snap.docs.map(d => fromSnapshot<T>(d))));
 };
 
-export { where, orderBy, limit, increment };
+export { where, orderBy, limit, increment, arrayRemove };

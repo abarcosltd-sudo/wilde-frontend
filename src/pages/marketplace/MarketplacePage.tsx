@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { PAGE_CLASS } from '@/components/layout/Page';
 import { IonPage, IonContent, IonIcon } from '@ionic/react';
-import { briefcaseOutline, addOutline, searchOutline } from 'ionicons/icons';
+import { briefcaseOutline, addOutline, searchOutline, receiptOutline } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMarketplace } from '@/features/marketplace/hooks/useMarketplace';
+import { useBuyListing } from '@/features/marketplace/hooks/useBuyListing';
 import { useUser } from '@/hooks/useUser';
+import { useAuthStore } from '@/store/slices/authStore';
 import Avatar from '@/components/ui/Avatar';
 import IconButton from '@/components/ui/IconButton';
 import MarketTile from '@/components/ui/MarketTile';
@@ -27,6 +29,12 @@ const CHIPS: Chip[] = [
 
 const ServiceRow: React.FC<{ listing: GhostwriterListing }> = ({ listing }) => {
   const { user: seller } = useUser(listing.userId);
+  const { user: me } = useAuthStore();
+  const { buy, isBuying } = useBuyListing();
+
+  // Commissioning your own listing would charge you to work for yourself.
+  const isOwnListing = me?.uid === listing.userId;
+
   return (
     <div className="flex items-center gap-3 py-4 border-b border-wilde-border">
       <Avatar src={seller?.photoURL} name={seller?.displayName} size="md" />
@@ -36,7 +44,15 @@ const ServiceRow: React.FC<{ listing: GhostwriterListing }> = ({ listing }) => {
           {seller?.displayName ?? '…'} · {formatCurrency(listing.pricePerProject, listing.currency)} / project
         </p>
       </div>
+      {/* Hire asks a question; Buy commissions the work and takes payment. */}
       <HireButton toUserId={listing.userId} subject={listing.title} />
+      {!isOwnListing && (
+        <button onClick={() => buy(listing)} disabled={isBuying}
+          className="shrink-0 text-xs bg-wilde-black text-wilde-on-ink rounded-md px-3 py-1.5
+            transition-opacity disabled:opacity-50">
+          Buy
+        </button>
+      )}
     </div>
   );
 };
@@ -69,8 +85,12 @@ const MarketplacePage: React.FC = () => {
             <h1 className="text-[34px] font-bold tracking-tight leading-none m-0">Marketplace</h1>
             {/* The cart that used to sit here was decorative — there is no cart
                 flow, and purchases complete from the work itself. */}
-            <IconButton icon={briefcaseOutline} label="Creative Jobs"
-              onClick={() => history.push(ROUTES.JOBS)} />
+            <div className="flex items-center gap-1">
+              <IconButton icon={receiptOutline} label="Your orders"
+                onClick={() => history.push(ROUTES.ORDERS)} />
+              <IconButton icon={briefcaseOutline} label="Creative Jobs"
+                onClick={() => history.push(ROUTES.JOBS)} />
+            </div>
           </header>
 
           <label className="flex items-center gap-3 rounded-2xl bg-wilde-subtle px-4 py-3 mb-3">
