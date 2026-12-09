@@ -5,9 +5,13 @@ import { chevronBackOutline, star, starOutline } from 'ionicons/icons';
 import { useParams, useHistory } from 'react-router-dom';
 import { useCreatorProfile } from '@/features/profile/hooks/useCreatorProfile';
 import { useReviews } from '@/features/profile/hooks/useReviews';
+import { useCollaborations } from '@/features/profile/hooks/useProfileLists';
+import { portfolio } from '@/features/profile/profileLists';
+import SavedWorksPanel from '@/features/profile/components/SavedWorksPanel';
 import { useAuthStore } from '@/store/slices/authStore';
 import { useUser } from '@/hooks/useUser';
 import Avatar from '@/components/ui/Avatar';
+import PremiumBadge from '@/components/ui/PremiumBadge';
 import WorkCard from '@/components/ui/WorkCard';
 import Button from '@/components/ui/Button';
 import IconButton from '@/components/ui/IconButton';
@@ -17,7 +21,7 @@ import {
 } from '@/components/ui/Skeleton';
 import { formatCount } from '@/utils';
 
-const TABS = ['Portfolio', 'About', 'Reviews'];
+const TABS = ['Portfolio', 'Likes', 'Reposts', 'About', 'Reviews'];
 
 const StarRow: React.FC<{ rating: number; onChange?: (n: number) => void }> = ({ rating, onChange }) => (
   <div className="flex gap-0.5">
@@ -76,6 +80,8 @@ const CreatorProfilePage: React.FC = () => {
   } = useCreatorProfile(uid);
   const { reviews, averageRating, canReview, submitReview, isSubmitting } = useReviews(uid);
   const isOwnProfile = user?.uid === uid;
+  const { collaborations } = useCollaborations(uid);
+  const portfolioWorks = portfolio(works, collaborations);
 
   const backButton = (
     <div className="-ml-2 mb-4">
@@ -121,7 +127,7 @@ const CreatorProfilePage: React.FC = () => {
           {backButton}
           <div className="flex flex-col items-center gap-2 mb-4">
             <Avatar src={creator.photoURL} name={creator.displayName} size="lg" />
-            <h2 className="font-bold text-base">{creator.displayName}</h2>
+            <h2 className="font-bold text-base">{creator.displayName}<PremiumBadge user={creator} /></h2>
             <p className="text-xs text-wilde-muted">{creator.roles.join(' · ')}</p>
             <div className="flex gap-4 text-xs items-center">
               <span>Followers <strong>{formatCount(creator.followersCount)}</strong></span>
@@ -162,15 +168,19 @@ const CreatorProfilePage: React.FC = () => {
           {tab === 'Portfolio' && (
             isWorksLoading ? (
               <SkeletonScreen label="portfolio"><WorkGridSkeleton count={4} /></SkeletonScreen>
-            ) : works.length === 0 ? (
+            ) : portfolioWorks.length === 0 ? (
               <p className="text-sm text-wilde-muted text-center py-12">
                 {creator.displayName} hasn't published any works yet.
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-3 animate-fade-in">
-                {works.map(w => <WorkCard key={w.id} work={w} />)}
+                {portfolioWorks.map(w => <WorkCard key={w.id} work={w} />)}
               </div>
             )
+          )}
+          {(tab === 'Likes' || tab === 'Reposts') && (
+            <SavedWorksPanel key={tab} uid={uid} who={creator.displayName}
+              list={tab === 'Likes' ? 'likes' : 'reposts'} />
           )}
           {tab === 'About' && (
             creator.bio

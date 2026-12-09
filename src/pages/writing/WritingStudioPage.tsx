@@ -26,10 +26,14 @@ import UploadDropzone from '@/components/ui/UploadDropzone';
 import CollaboratorPickerModal from '@/features/writing/components/CollaboratorPickerModal';
 import PublishModal from '@/features/writing/components/PublishModal';
 import AiPromptModal from '@/features/ai-assistant/components/AiPromptModal';
+import { AiMode } from '@/features/ai-assistant/promptTopics';
+import { recentWriting } from '@/features/ai-assistant/excerpt';
 import { exportWork, EXPORT_FORMATS, ExportFormat } from '@/features/premium/services/export.service';
 import { escapeHtml, formatBytes } from '@/utils';
 import Swal from '@/utils/swal';
 import { saveStatusFor } from '@/utils/workFlow';
+import { usePremium } from '@/features/premium/hooks/usePremium';
+import { canChangeWords, countWords } from '@/features/premium/premiumRules';
 
 const TOOLBAR_BUTTONS = [
   { key: 'bold', label: 'Bold', display: 'B', command: 'bold' },
@@ -80,7 +84,7 @@ const WritingStudioPage: React.FC = () => {
   const showToast = useUiStore(s => s.showToast);
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [isPublishOpen, setPublishOpen] = useState(false);
-  const [isAiPromptOpen, setAiPromptOpen] = useState(false);
+  const [aiOpenOn, setAiOpenOn] = useState<AiMode | null>(null);
   const [alignIndex, setAlignIndex] = useState(0);
   const editorRef = useRef<RichTextEditorHandle>(null);
 
@@ -158,9 +162,79 @@ const WritingStudioPage: React.FC = () => {
   };
 
   const editorValue = isLongWork ? chapterDraft : (currentWork?.content ?? '');
-  const handleEditorChange = isLongWork ? setChapterDraft : updateContent;
+
+  // The free limit is per work, so a long work counts every chapter, with the
+  // open one as it stands in the editor.
+  const { isLimited, wordLimit } = usePremium();
+  const wordsWith = (body: string) => (isLongWork
+    ? chapters.reduce((sum, c) =>
+        sum + countWords(c.id === activeChapter?.id ? body : (c.content ?? ''), true), 0)
+    : countWords(body, config.showToolbar));
+  const wordCount = wordLimit === null ? 0 : wordsWith(editorValue);
+
+  /** Read only while Wilde AI is open. A long work gives the chapters up to this one. */
+  const writingForAi = () => {
+    if (aiOpenOn === null || type === 'artwork') return '';
+    if (!isLongWork) return recentWriting([editorValue], config.showToolbar);
+    const upToHere = chapters.slice(0, chapters.findIndex(c => c.id === activeChapter?.id) + 1);
+    return recentWriting(
+      upToHere.map(c => (c.id === activeChapter?.id ? chapterDraft : (c.content ?? ''))), true);
+  };
+
+  /** The one way text gets into a work, so the limit cannot be stepped round. */
+  const handleEditorChange = (next: string): boolean => {
+    if (wordLimit !== null && !canChangeWords(wordCount, wordsWith(next), wordLimit)) {
+      // At the limit the notice above the editor already says why. Below it, a
+      // large paste was refused and needs explaining.
+      if (wordCount < wordLimit) {
+        showToast(`That would take this work past ${wordLimit.toLocaleString()} words`, 'warning');
+      }
+      return false;
+    }
+    (isLongWork ? setChapterDraft : updateContent)(next);
+    return true;
+  };
+
+  /** A textarea snaps back by itself when an edit is refused; the caret must be put back. */
+  const handleTextareaChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const el = e.target;
+    const caret = el.selectionStart - (el.value.length - editorValue.length);
+    if (!handleEditorChange(el.value)) {
+      // React restores the old value as this event finishes; a microtask runs
+      // straight after, and unlike an animation frame also runs in a hidden tab.
+      queueMicrotask(() => el.setSelectionRange(caret, caret));
+    }
+  };
+
+  /**
+   * Saves before leaving for the Premium page, so going to pay never costs the
+   * writer what they have just typed.
+   */
+  const offerPremium = async (title: string, text: string) => {
+    const result = await Swal.fire({
+      icon: 'info',
+      title,
+      text: `${text} Your work will be saved first${isLive ? ', and readers will see the changes' : ''}.`,
+      showCancelButton: true,
+      confirmButtonText: 'See Premium',
+      cancelButtonText: 'Not now',
+    });
+    if (!result.isConfirmed || !currentWork) return;
+    try {
+      await flushActiveChapter();
+      await save(saveStatusFor(currentWork.status));
+    } catch {
+      showToast("Couldn't save. Please try again.", 'danger');
+      return;
+    }
+    history.push(ROUTES.PREMIUM);
+  };
 
   const handleExport = async () => {
+    if (isLimited) {
+      await offerPremium('Export is part of Premium', 'Premium lets you export to PDF, Word and plain text.');
+      return;
+    }
     const { value: format } = await Swal.fire({
       icon: 'question',
       title: 'Export this work',
@@ -291,15 +365,6 @@ const WritingStudioPage: React.FC = () => {
   // to update the work itself.
   const handleCollaboratorsSaved = (users: User[]) => setCollaborators(users.map(u => u.id));
 
-  const handleInsertPrompt = (text: string) => {
-    const existing = currentWork?.content ?? '';
-    if (config.showToolbar) {
-      updateContent(existing + `<div>${text}</div>`);
-    } else {
-      updateContent(existing ? `${existing}\n\n${text}` : text);
-    }
-  };
-
   const handleAlign = () => {
     const nextIndex = (alignIndex + 1) % ALIGN_COMMANDS.length;
     setAlignIndex(nextIndex);
@@ -318,7 +383,7 @@ const WritingStudioPage: React.FC = () => {
               aria-label="Work title"
               placeholder="Untitled"
               className="flex-1 min-w-0 text-center font-display font-semibold text-lg bg-transparent focus:outline-none" />
-            <IconButton icon={sparklesOutline} label="AI Prompt" onClick={() => setAiPromptOpen(true)} />
+            <IconButton icon={sparklesOutline} label="Wilde AI" onClick={() => setAiOpenOn('muse')} />
             {/* The cover strip below is now always present and is itself the
                 picker, so a header button would be a second way to do the same
                 thing — and one that can't be dropped onto. */}
@@ -384,6 +449,22 @@ const WritingStudioPage: React.FC = () => {
                 onRemove={hasCover ? handleRemoveCover : undefined} />
             </div>
           )}
+          {wordLimit !== null && (
+            <div className="flex items-center gap-3 px-4 py-2 border-t border-wilde-border text-[13px]">
+              <p role="status" className={wordCount >= wordLimit ? 'font-semibold text-fmt-artwork' : 'text-wilde-muted'}>
+                {wordCount >= wordLimit
+                  ? `Free limit reached: ${wordCount.toLocaleString()} of ${wordLimit.toLocaleString()} words. You can still edit and save.`
+                  : `${wordCount.toLocaleString()} of ${wordLimit.toLocaleString()} free words`}
+              </p>
+              {wordCount >= wordLimit * 0.9 && (
+                <button type="button"
+                  onClick={() => offerPremium('Keep writing', 'Premium removes the word limit on every work.')}
+                  className="ml-auto shrink-0 rounded-full px-3 py-1.5 font-semibold text-brand active:bg-wilde-subtle">
+                  Get Premium
+                </button>
+              )}
+            </div>
+          )}
           {collaboratorProfiles.length > 0 && (
             <button onClick={() => history.push(ROUTES.COLLABORATION.replace(':workId', workId))}
               className="flex items-center gap-1 px-4 py-2 border-t border-wilde-border w-full">
@@ -399,7 +480,8 @@ const WritingStudioPage: React.FC = () => {
       </IonHeader>
 
       <IonContent>
-        <div className="p-4 h-full">
+        {/* Room under the text, so the floating button never sits on the last line. */}
+        <div className={`p-4 h-full ${type === 'artwork' ? '' : 'pb-20'}`}>
           {type === 'artwork' ? (
             <div className="flex flex-col gap-4">
               <UploadDropzone
@@ -413,7 +495,7 @@ const WritingStudioPage: React.FC = () => {
                 className="w-full text-sm leading-relaxed resize-none focus:outline-none min-h-24"
                 placeholder={config.placeholder}
                 value={currentWork?.content ?? ''}
-                onChange={e => updateContent(e.target.value)} />
+                onChange={handleTextareaChange} />
             </div>
           ) : config.showToolbar ? (
             <>
@@ -448,7 +530,7 @@ const WritingStudioPage: React.FC = () => {
                 // Remounting on chapter change resets the contentEditable buffer,
                 // which otherwise keeps the previous chapter's DOM.
                 key={isLongWork ? activeChapter?.id : 'single'}
-                className={`w-full h-full ${bodySize} focus:outline-none ${config.font}`}
+                className={`w-full min-h-full pb-20 ${bodySize} focus:outline-none ${config.font}`}
                 placeholder={config.placeholder}
                 value={editorValue}
                 onChange={handleEditorChange} />
@@ -458,9 +540,18 @@ const WritingStudioPage: React.FC = () => {
               className={`w-full h-full ${bodySize} resize-none focus:outline-none ${config.font}`}
               placeholder={config.placeholder}
               value={editorValue}
-              onChange={e => handleEditorChange(e.target.value)} />
+              onChange={handleTextareaChange} />
           )}
         </div>
+        {type !== 'artwork' && (
+          <button type="button" slot="fixed" onClick={() => setAiOpenOn('spark')}
+            className="right-4 bottom-4 flex items-center gap-2 rounded-full bg-wilde-black text-wilde-on-ink
+              px-4 py-3 text-sm font-semibold shadow-lg focus-visible:outline-none focus-visible:ring-2
+              focus-visible:ring-brand-strong">
+            <IonIcon icon={sparklesOutline} aria-hidden="true" />
+            Unblock Me
+          </button>
+        )}
       </IonContent>
 
       <IonFooter>
@@ -500,10 +591,12 @@ const WritingStudioPage: React.FC = () => {
         onConfirm={handlePublish} />
 
       <AiPromptModal
-        isOpen={isAiPromptOpen}
-        onClose={() => setAiPromptOpen(false)}
+        // A new work starts with an empty panel.
+        key={workId}
+        openOn={aiOpenOn}
+        onClose={() => setAiOpenOn(null)}
         workType={type}
-        onInsert={handleInsertPrompt} />
+        writing={writingForAi()} />
     </IonPage>
   );
 };

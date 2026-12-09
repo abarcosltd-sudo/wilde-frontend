@@ -22,7 +22,14 @@ export interface User {
   photoURL?: string;
   bio?: string;
   roles: CreativeRole[];
+  /**
+   * The old one-off purchase, which never lapses. Server-written, like the two
+   * fields below; use `isPremiumActive` rather than reading it directly.
+   */
   isPremium: boolean;
+  /** When the current plan runs out. */
+  premiumUntil?: string;
+  premiumPlan?: 'monthly' | 'yearly';
   followersCount: number;
   followingCount: number;
   worksCount: number;

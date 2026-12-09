@@ -4,7 +4,7 @@ import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import {
   personOutline, starOutline, notificationsOutline, createOutline,
   cardOutline, lockClosedOutline, helpCircleOutline, chevronForwardOutline,
-  peopleOutline,
+  peopleOutline, receiptOutline,
 } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -29,6 +29,7 @@ interface SettingsItem {
 
 const SETTINGS_ITEMS: SettingsItem[] = [
   { label: 'Account',      icon: personOutline,        route: ROUTES.PROFILE },
+  { label: 'Orders',       icon: receiptOutline,       route: ROUTES.ORDERS },
   { label: 'Community',    icon: peopleOutline,        route: ROUTES.COMMUNITY },
   { label: 'Notifications', icon: notificationsOutline, route: ROUTES.NOTIFICATIONS },
   { label: 'Privacy',      icon: lockClosedOutline,    route: ROUTES.PRIVACY },

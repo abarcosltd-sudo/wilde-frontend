@@ -14,7 +14,9 @@ import { Like, Work } from '@/types';
 const likeId = (workId: string, userId: string) => `${workId}_${userId}`;
 
 /** Every cached shape that holds a list of works, for optimistic count updates. */
-const WORK_LIST_KEYS = [['home-feed'], ['explore'], ['creator-works'], ['market-works']];
+const WORK_LIST_KEYS = [
+  ['home-feed'], ['explore'], ['creator-works'], ['market-works'], ['collab-works'], ['profile-list'],
+];
 
 /**
  * The set of works the signed-in user has liked.

@@ -13,7 +13,9 @@ import { useAuthStore } from '@/store/slices/authStore';
 import CommentButton from '@/features/comments/components/CommentButton';
 import { ROUTES } from '@/constants';
 import Avatar from './Avatar';
+import PremiumBadge from '@/components/ui/PremiumBadge';
 import FormatTag from './FormatTag';
+import RepostButton from './RepostButton';
 import { Skeleton } from './Skeleton';
 
 /**
@@ -21,9 +23,8 @@ import { Skeleton } from './Skeleton';
  * then the work itself shaped to its format — a painting is an image with a
  * price, a poem is its opening lines, a story or book is a cover and a way in.
  *
- * Only actions the app really has appear here (like, open, buy). Comments,
- * reposts, bookmarks and sharing are in the design but not built, and a button
- * that does nothing is worse than no button.
+ * Only actions the app really has appear here. Bookmarks and sharing are in the
+ * design but not built, and a button that does nothing is worse than no button.
  */
 const FeedPost: React.FC<{ work: Work }> = ({ work }) => {
   const { user: author, isLoading: isAuthorLoading } = useUser(work.authorId);
@@ -74,6 +75,7 @@ const FeedPost: React.FC<{ work: Work }> = ({ work }) => {
           ) : (
             <p className="truncate">
               <span className="font-semibold">{author?.displayName ?? 'Unknown creator'}</span>
+              <PremiumBadge user={author} />
               <span className="text-wilde-muted">
                 {author?.username ? ` @${author.username.replace(/^@/, '')}` : ''} · {formatTimeShort(work.createdAt)}
               </span>
@@ -164,6 +166,7 @@ const FeedPost: React.FC<{ work: Work }> = ({ work }) => {
           <IonIcon icon={isLiked ? heart : heartOutline} aria-hidden="true" className="text-xl" />
           {formatCount(work.likeCount ?? 0)}
         </button>
+        <RepostButton work={work} />
         <span className="flex items-center gap-1.5">
           <IonIcon icon={eyeOutline} aria-hidden="true" className="text-xl" />
           {formatCount(work.viewCount ?? 0)}

@@ -38,7 +38,7 @@ export const useUsers = (uids: string[]) => {
 
 /**
  * Seeds the per-user cache from a list that already contains full profiles
- * (e.g. the trending-creators rail), so opening one of those profiles renders
+ * (e.g. the Explore creators list), so opening one of those profiles renders
  * immediately instead of refetching a document we already hold.
  */
 export const usePrimeUserCache = () => {

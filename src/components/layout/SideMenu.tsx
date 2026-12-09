@@ -13,6 +13,7 @@ import { resolveIsDark, nextSwitchAt } from '@/hooks/useTheme';
 import { useMyWorks } from '@/features/profile/hooks/useMyWorks';
 import { signOut } from '@/firebase/auth.helpers';
 import Avatar from '@/components/ui/Avatar';
+import PremiumBadge from '@/components/ui/PremiumBadge';
 import { formatCount } from '@/utils';
 import { ROUTES } from '@/constants';
 
@@ -145,7 +146,9 @@ const SideMenu: React.FC = () => {
           </button>
         </div>
 
-        <p className="mt-4 text-2xl font-bold leading-tight">{user.displayName}</p>
+        <p className="mt-4 text-2xl font-bold leading-tight">
+          {user.displayName}<PremiumBadge user={user} />
+        </p>
         <p className="text-[15px] text-wilde-muted">@{user.username.replace(/^@/, '')}</p>
         <p className="mt-2 flex gap-4 text-[15px] text-wilde-muted">
           <span><b className="text-wilde-black">{formatCount(user.followingCount)}</b> Following</span>

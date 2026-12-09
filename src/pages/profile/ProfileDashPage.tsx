@@ -6,9 +6,13 @@ import { useHistory, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@/store/slices/authStore';
 import { useProfileDash } from '@/features/profile/hooks/useProfileDash';
 import { useMyWorks } from '@/features/profile/hooks/useMyWorks';
+import { useCollaborations } from '@/features/profile/hooks/useProfileLists';
+import { portfolio } from '@/features/profile/profileLists';
+import SavedWorksPanel from '@/features/profile/components/SavedWorksPanel';
 import { useDeleteDraft } from '@/features/writing/hooks/useDeleteDraft';
 import { useStreaks } from '@/features/streaks/hooks/useStreaks';
 import Avatar from '@/components/ui/Avatar';
+import PremiumBadge from '@/components/ui/PremiumBadge';
 import StreakBadge from '@/components/ui/StreakBadge';
 import IconButton from '@/components/ui/IconButton';
 import WorkGrid from '@/components/ui/WorkGrid';
@@ -20,7 +24,8 @@ import { ROUTES } from '@/constants';
 import Swal from '@/utils/swal';
 import { CreativeRole, Work } from '@/types';
 
-type Tab = 'works' | 'drafts' | 'studio';
+const TAB_IDS = ['works', 'likes', 'reposts', 'drafts', 'studio'] as const;
+type Tab = (typeof TAB_IDS)[number];
 
 /** A role is a creator type, so it borrows the matching format's hue. */
 const ROLE_STYLE: Record<CreativeRole, string> = {
@@ -41,13 +46,14 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  */
 const tabFromSearch = (search: string): Tab => {
   const t = new URLSearchParams(search).get('tab');
-  return t === 'drafts' || t === 'studio' ? t : 'works';
+  return TAB_IDS.find(id => id === t) ?? 'works';
 };
 
 const ProfileDashPage: React.FC = () => {
   const { user } = useAuthStore();
   const { analytics, isLoading: isAnalyticsLoading } = useProfileDash();
   const { published, drafts, isLoading: isWorksLoading } = useMyWorks();
+  const { collaborations } = useCollaborations(user?.uid);
   const { streak } = useStreaks();
   const history = useHistory();
   const { search } = useLocation();
@@ -58,6 +64,8 @@ const ProfileDashPage: React.FC = () => {
     history.replace(next === 'works' ? ROUTES.PROFILE : `${ROUTES.PROFILE}?tab=${next}`);
 
   if (!user) return null;
+
+  const works = portfolio(published, collaborations);
 
   // Focus starts on Cancel: the safe answer should be the one Enter gives.
   const confirmDelete = async (work: Work) => {
@@ -76,6 +84,8 @@ const ProfileDashPage: React.FC = () => {
 
   const tabs: { id: Tab; label: string; private?: boolean }[] = [
     { id: 'works',  label: 'Works' },
+    { id: 'likes',  label: 'Likes' },
+    { id: 'reposts', label: 'Reposts' },
     { id: 'drafts', label: `Drafts${drafts.length ? ` · ${drafts.length}` : ''}`, private: true },
     { id: 'studio', label: 'Studio', private: true },
   ];
@@ -114,7 +124,9 @@ const ProfileDashPage: React.FC = () => {
               </dl>
             </div>
 
-            <h2 className="text-2xl font-bold tracking-tight mt-4">{user.displayName}</h2>
+            <h2 className="text-2xl font-bold tracking-tight mt-4">
+              {user.displayName}<PremiumBadge user={user} />
+            </h2>
             {user.roles.length > 0 && (
               <ul className="flex flex-wrap gap-2 mt-2 list-none p-0">
                 {user.roles.map(r => (
@@ -140,11 +152,12 @@ const ProfileDashPage: React.FC = () => {
             </div>
 
             <div role="tablist" aria-label="Profile sections"
-              className="flex border-b border-wilde-border mt-5">
+              // Scrolls sideways on a narrow phone rather than crushing the labels.
+              className="flex overflow-x-auto border-b border-wilde-border mt-5">
               {tabs.map(t => (
                 <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-                  className={'flex-1 py-3 text-[15px] font-medium border-b-2 -mb-px flex items-center ' +
-                    'justify-center gap-1.5 transition-colors ' +
+                  className={'flex-auto shrink-0 whitespace-nowrap px-2 py-3 text-[14px] font-medium ' +
+                    'border-b-2 flex items-center justify-center gap-1 transition-colors ' +
                     (tab === t.id ? 'border-wilde-black text-wilde-black' : 'border-transparent text-wilde-muted')}>
                   {t.private && <IonIcon icon={lockClosedOutline} aria-label="Only you can see this" className="text-sm" />}
                   {t.label}
@@ -156,7 +169,7 @@ const ProfileDashPage: React.FC = () => {
               {(tab === 'works' || tab === 'drafts') && (
                 isWorksLoading ? (
                   <SkeletonScreen label="your works"><WorkGridSkeleton count={4} /></SkeletonScreen>
-                ) : (tab === 'works' ? published : drafts).length === 0 ? (
+                ) : (tab === 'works' ? works : drafts).length === 0 ? (
                   <div className="text-center py-14">
                     <p className="text-[15px] font-medium">
                       {tab === 'works' ? 'Nothing published yet' : 'No drafts'}
@@ -168,7 +181,7 @@ const ProfileDashPage: React.FC = () => {
                     </p>
                   </div>
                 ) : tab === 'works' ? (
-                  <WorkGrid works={published} />
+                  <WorkGrid works={works} />
                 ) : (
                   <>
                     <p className="flex items-center gap-1.5 text-[13px] text-wilde-muted mb-3">
@@ -183,6 +196,10 @@ const ProfileDashPage: React.FC = () => {
                     </div>
                   </>
                 )
+              )}
+
+              {(tab === 'likes' || tab === 'reposts') && (
+                <SavedWorksPanel key={tab} uid={user.uid} list={tab} who="you" />
               )}
 
               {tab === 'studio' && (

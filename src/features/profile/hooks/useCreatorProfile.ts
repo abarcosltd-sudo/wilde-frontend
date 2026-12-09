@@ -14,7 +14,7 @@ export const useCreatorProfile = (uid: string) => {
   const followKey = ['follow', user?.uid, uid] as const;
 
   // Shares `useUser`'s cache key, so a profile opened from a work card or the
-  // trending rail renders from data the list already loaded.
+  // people rail on Home renders from data the list already loaded.
   const { data: creator, isPending: isCreatorLoading } = useQuery({
     queryKey: userQueryKey(uid),
     queryFn: () => getDocument<User>(Collections.USERS, uid),
@@ -96,6 +96,8 @@ export const useCreatorProfile = (uid: string) => {
     onSettled: () => {
       qc.invalidateQueries({ queryKey: followKey });
       qc.invalidateQueries({ queryKey: userQueryKey(uid) });
+      // Home's people rail is built from these follows.
+      qc.invalidateQueries({ queryKey: ['home-connections'] });
     },
   });
 

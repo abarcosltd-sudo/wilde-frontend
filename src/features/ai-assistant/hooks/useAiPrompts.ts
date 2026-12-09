@@ -4,10 +4,13 @@ import api from '@/services/api.service';
 import { useAuthStore } from '@/store/slices/authStore';
 import { apiErrorMessage } from '@/utils/apiError';
 import { ApiResponse, WorkType } from '@/types';
+import { AiMode } from '../promptTopics';
 
 export interface PromptRecord {
   id: string;
   workType: WorkType;
+  /** Absent on records from before The Spark. */
+  mode?: AiMode;
   topic: string;
   prompt: string;
   output: string;
@@ -29,10 +32,19 @@ const GENERATE_TIMEOUT_MS = 60_000;
  * old direct query failed — the Prompts rule requires a `userId` match, which
  * a client-side list query can't prove.
  */
+export interface AiRequest {
+  mode: AiMode;
+  topic: string;
+  prompt: string;
+  /** The Spark only. The server does not store it. */
+  excerpt?: string;
+}
+
 export const useAiPrompts = (workType: WorkType) => {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
-  const [output, setOutput] = useState('');
+  // Kept per tab, and kept when the sheet closes: the writer closes it to write.
+  const [outputs, setOutputs] = useState<Partial<Record<AiMode, string>>>({});
   const [error, setError] = useState<string | null>(null);
 
   const historyKey = ['prompts', user?.uid, workType];
@@ -49,23 +61,23 @@ export const useAiPrompts = (workType: WorkType) => {
   });
 
   const { mutate, isPending: isGenerating } = useMutation({
-    mutationFn: async ({ topic, prompt }: { topic: string; prompt: string }) => {
+    mutationFn: async (request: AiRequest) => {
       const res = await api.post<ApiResponse<PromptRecord>>(
         '/ai/generate',
-        { workType, topic, prompt },
+        { workType, ...request },
         { timeout: GENERATE_TIMEOUT_MS },
       );
       return res.data.data;
     },
     onMutate: () => setError(null),
-    onSuccess: (record) => {
-      setOutput(record.output);
+    onSuccess: (record, { mode }) => {
+      setOutputs(previous => ({ ...previous, [mode]: record.output }));
       queryClient.invalidateQueries({ queryKey: historyKey });
     },
     onError: (err) => setError(apiErrorMessage(err, 'Something went wrong generating that. Try again.')),
   });
 
-  const generate = (topic: string, prompt: string) => mutate({ topic, prompt });
+  const clearError = () => setError(null);
 
-  return { generate, output, error, history, isGenerating };
+  return { generate: mutate, outputs, error, clearError, history, isGenerating };
 };

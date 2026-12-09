@@ -63,6 +63,19 @@ service cloud.firestore {
             : request.resource.data.commentCount == 1);
     }
 
+    /**
+     * A collaborator taking their own name off a work, and nothing else. The
+     * author adds collaborators without asking, and published collaborations show
+     * on the collaborator's profile, so they need a way out.
+     */
+    function isLeavingCollaboration() {
+      return isAuth()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['collaborators', 'updatedAt'])
+        && 'collaborators' in resource.data
+        && request.auth.uid in resource.data.collaborators
+        && request.resource.data.collaborators == resource.data.collaborators.removeAll([request.auth.uid]);
+    }
+
     function work(workId) {
       return get(/databases/$(database)/documents/Works/$(workId)).data;
     }
@@ -84,11 +97,31 @@ service cloud.firestore {
       );
     }
 
+    /**
+     * Fields on a Users document that only the server may set: what someone has
+     * paid for (`isPremium`, `premiumUntil`, `premiumPlan`) and what they have
+     * earned (`totalSales`). The owner may write the rest of their profile, so
+     * without this anyone could give themselves Premium. The backend uses the
+     * Admin SDK, which bypasses these rules.
+     */
+    function serverOnlyUserFields() {
+      return ['isPremium', 'premiumUntil', 'premiumPlan', 'totalSales'];
+    }
+
     match /Users/{uid} {
       allow read: if true;
-      allow create, delete: if isOwner(uid);
+      // Sign-up writes `isPremium: false` and `totalSales: 0`; nothing else is
+      // accepted. This also covers deleting a profile and creating it again.
+      allow create: if isOwner(uid)
+        && request.resource.data.get('isPremium', false) == false
+        && request.resource.data.get('totalSales', 0) == 0
+        && !request.resource.data.keys().hasAny(['premiumUntil', 'premiumPlan']);
+      allow delete: if isOwner(uid);
       // followersCount is stepped by whoever follows or unfollows them.
-      allow update: if isOwner(uid) || isCounterStep('followersCount');
+      allow update: if (isOwner(uid)
+          && !request.resource.data.diff(resource.data).affectedKeys()
+               .hasAny(serverOnlyUserFields()))
+        || isCounterStep('followersCount');
       /**
        * Staff may suspend or annotate an account from /admin/users. `role` is
        * excluded because it lives in the custom claim — a client write to that
@@ -98,7 +131,9 @@ service cloud.firestore {
        */
       allow update: if canModerate()
         && !request.resource.data.diff(resource.data).affectedKeys()
-             .hasAny(['role', 'email', 'uid']);
+             .hasAny(['role', 'email', 'uid'])
+        && !request.resource.data.diff(resource.data).affectedKeys()
+             .hasAny(serverOnlyUserFields());
     }
 
     match /Works/{workId} {
@@ -115,7 +150,8 @@ service cloud.firestore {
       allow update: if (isAuth() && request.auth.uid == resource.data.authorId)
                     || isCounterStep('likeCount')
                     || isCounterStep('viewCount')
-                    || isCommentCountStep();
+                    || isCommentCountStep()
+                    || isLeavingCollaboration();
       // Moderation: unpublish or remove a work that breaks the rules.
       allow update, delete: if canModerate();
     }
@@ -131,6 +167,20 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId
         && likeId == request.resource.data.workId + '_' + request.auth.uid;
       allow delete: if isAuth() && request.auth.uid == resource.data.userId;
+    }
+
+    match /Reposts/{repostId} {
+      // Listed on the reposter's profile, so visible to anyone signed in.
+      allow read: if isAuth();
+      // The same `{workId}_{userId}` id as a Like. Only someone else's
+      // published work can be reposted.
+      allow create: if isAuth()
+        && request.auth.uid == request.resource.data.userId
+        && repostId == request.resource.data.workId + '_' + request.auth.uid
+        && work(request.resource.data.workId).status == 'published'
+        && work(request.resource.data.workId).authorId != request.auth.uid;
+      allow delete: if isAuth() && request.auth.uid == resource.data.userId;
+      allow delete: if canModerate();
     }
 
     match /HireRequests/{requestId} {

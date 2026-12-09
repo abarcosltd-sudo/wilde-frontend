@@ -12,6 +12,7 @@ import { useUiStore } from '@/store/slices/uiStore';
 import { useAuthStore } from '@/store/slices/authStore';
 import { useUser } from '@/hooks/useUser';
 import Avatar from '@/components/ui/Avatar';
+import PremiumBadge from '@/components/ui/PremiumBadge';
 import ErrorState from '@/components/ui/ErrorState';
 import { Skeleton, SkeletonScreen } from '@/components/ui/Skeleton';
 import { formatTimeShort } from '@/utils';
@@ -28,6 +29,7 @@ const Row: React.FC<{
       <div className="min-w-0 flex-1">
         <p className="text-[13px] leading-tight">
           <span className="font-semibold text-[15px]">{author?.displayName ?? '…'}</span>
+          <PremiumBadge user={author} />
           <span className="text-wilde-muted"> · {formatTimeShort(comment.createdAt)}</span>
         </p>
         {/* Plain text, so a comment can never carry markup into the page. */}

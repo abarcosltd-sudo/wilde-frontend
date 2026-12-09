@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { IonPage, IonContent, IonIcon, IonSpinner } from '@ionic/react';
 import { checkmarkCircle, alertCircle, timeOutline } from 'ionicons/icons';
 import { useHistory, useLocation } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getDocument, Collections } from '@/firebase/firestore.helpers';
+import { useAuthStore } from '@/store/slices/authStore';
+import { userQueryKey } from '@/hooks/useUser';
+import { User } from '@/types';
 import { verifyPayment } from '@/services/payment.service';
 import { apiErrorMessage } from '@/utils/apiError';
 import { ROUTES } from '@/constants';
@@ -11,9 +15,9 @@ import Button from '@/components/ui/Button';
 /**
  * Where the payment provider sends the buyer after checkout.
  *
- * Reached by a full page load, so every cache is cold and `useAuth` has already
- * re-read the profile — nothing here needs to invalidate `isPremium` or the
- * work's unlock state by hand.
+ * Reached by a full page load, so every cache is cold and a work's unlock state
+ * needs no invalidating. The profile is the exception: `useAuth` read it before
+ * verification had a chance to grant Premium, so it is re-read afterwards.
  *
  * Verification is a convenience, not the source of truth: the webhook settles
  * the order whether or not the buyer ever lands here. Both paths run the same
@@ -34,9 +38,27 @@ const PaymentCallbackPage: React.FC = () => {
     refetchOnWindowFocus: false,
   });
 
+  const uid = useAuthStore(s => s.user?.uid);
+  const qc = useQueryClient();
+  const boughtPremium = data?.status === 'completed' && data.kind === 'premium';
+
+  useEffect(() => {
+    if (!boughtPremium || !uid) return;
+    getDocument<User>(Collections.USERS, uid)
+      .then(profile => {
+        if (profile) useAuthStore.getState().setUser({ ...profile, uid });
+        qc.invalidateQueries({ queryKey: userQueryKey(uid) });
+      })
+      // The purchase stands either way; the next app load picks it up.
+      .catch(() => {});
+  }, [boughtPremium, uid, qc]);
+
   const goOnward = () => {
     if (data?.kind === 'work' && data.workId) history.replace(`/app/read/${data.workId}`);
     else if (data?.kind === 'premium') history.replace(ROUTES.SETTINGS);
+    // A commissioned service has nothing to open yet — Orders is where the
+    // buyer tracks it and confirms delivery.
+    else if (data?.kind === 'listing') history.replace(ROUTES.ORDERS);
     else history.replace(ROUTES.MARKET);
   };
 
@@ -75,6 +97,21 @@ const PaymentCallbackPage: React.FC = () => {
             ? 'Your account is now Premium.'
             : 'You now have full access.'}>
           <Button onClick={goOnward}>Continue</Button>
+        </Status>
+      );
+    }
+
+    /**
+     * A paid service order. Settling as `active` rather than `completed` is
+     * correct — the seller still owes the work — but it must be reported as a
+     * success, or a buyer who has just been charged is told nothing happened.
+     */
+    if (data?.status === 'active') {
+      return (
+        <Status icon={checkmarkCircle} tone="text-green-600 dark:text-green-400"
+          title="Payment complete"
+          detail="Your order is with the seller. Track it under Orders and confirm once the work arrives.">
+          <Button onClick={goOnward}>View order</Button>
         </Status>
       );
     }
