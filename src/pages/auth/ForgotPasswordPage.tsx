@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { IonPage, IonContent } from '@ionic/react';
 import { resetPassword } from '@/firebase/auth.helpers';
 import Button from '@/components/ui/Button';
+import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
 
 const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -27,7 +28,7 @@ const ForgotPasswordPage: React.FC = () => {
               <label htmlFor="reset-email" className="text-xs text-wilde-muted">Email</label>
               <input id="reset-email" value={email} onChange={e => setEmail(e.target.value)}
                 type="email" placeholder="you@example.com"
-                className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+                className={AUTH_INPUT_CLASS} />
               <Button expand="block" isLoading={loading} onClick={handleReset}>
                 Send Reset Link
               </Button>

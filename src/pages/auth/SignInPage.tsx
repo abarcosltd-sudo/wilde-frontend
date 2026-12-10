@@ -5,6 +5,8 @@ import { useHistory } from 'react-router-dom';
 import { signIn, signInWithGoogle } from '@/firebase/auth.helpers';
 import { ROUTES } from '@/constants';
 import Button from '@/components/ui/Button';
+import PasswordInput from '@/components/ui/PasswordInput';
+import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
 import Swal from '@/utils/swal';
 import { googleSignInError } from '@/utils/authErrors';
 
@@ -69,11 +71,11 @@ const SignInPage: React.FC = () => {
           <img src="/wilde_logo2.png" alt="WILDE" className="w-20 h-20 mx-auto object-contain" />
           <form onSubmit={handleSignIn} className="flex flex-col gap-3">
             <label htmlFor="email" className="text-xs text-wilde-muted">Email</label>
-            <input id="email" name="email" type="email" placeholder="you@example.com"
-              className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+            <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email"
+              className={AUTH_INPUT_CLASS} />
             <label htmlFor="password" className="text-xs text-wilde-muted">Password</label>
-            <input id="password" name="password" type="password" placeholder="••••••••"
-              className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+            <PasswordInput id="password" name="password" placeholder="••••••••" autoComplete="current-password"
+              className={AUTH_INPUT_CLASS} />
             <button type="button"
               onClick={() => history.push(ROUTES.FORGOT_PASSWORD)}
               className="text-right text-xs text-wilde-muted underline min-h-11">

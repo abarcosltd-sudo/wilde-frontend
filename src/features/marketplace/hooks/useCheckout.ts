@@ -1,56 +1,21 @@
-import { useState } from 'react';
-import { initiatePayment, PurchaseKind } from '@/services/payment.service';
-import { apiErrorMessage } from '@/utils/apiError';
-import Swal from '@/utils/swal';
-
-interface Confirmation {
-  title: string;
-  text: string;
-  confirmButtonText?: string;
-}
+import { useHistory } from 'react-router-dom';
+import { CheckoutItem, useCheckoutStore } from '@/store/slices/checkoutStore';
+import { ROUTES } from '@/constants';
 
 /**
- * The front half of every purchase: confirm, ask the backend to create the
- * order, then hand the browser to the provider's hosted checkout.
+ * The front half of every purchase: take the buyer to the checkout screen,
+ * where they see the order, choose how to pay, and start the payment.
  *
- * Shared by works and service listings because the interesting part — that the
- * price is resolved server-side and the flow leaves the app entirely — is
- * identical for both. What differs is only the wording.
+ * Shared by works, service listings and Premium; only the order differs.
  */
 export const useCheckout = () => {
-  const [isStarting, setStarting] = useState(false);
+  const history = useHistory();
+  const setItem = useCheckoutStore(s => s.setItem);
 
-  const start = async (
-    kind: PurchaseKind,
-    targetId: string | undefined,
-    confirmation: Confirmation,
-  ) => {
-    const confirmed = await Swal.fire({
-      icon: 'question',
-      title: confirmation.title,
-      text: confirmation.text,
-      showCancelButton: true,
-      confirmButtonText: confirmation.confirmButtonText ?? 'Continue to payment',
-      cancelButtonText: 'Cancel',
-    });
-    if (!confirmed.isConfirmed) return;
-
-    setStarting(true);
-    try {
-      const { data } = await initiatePayment(kind, targetId);
-      // Full-page navigation, not a router push — checkout is on the provider's
-      // own domain. `isStarting` stays true: this page is going away, and
-      // clearing it would flash the button enabled on the way out.
-      window.location.href = data.data.paymentUrl;
-    } catch (err) {
-      setStarting(false);
-      await Swal.fire({
-        icon: 'error',
-        title: "Couldn't start checkout",
-        text: apiErrorMessage(err),
-      });
-    }
+  const start = (item: CheckoutItem) => {
+    setItem(item);
+    history.push(ROUTES.CHECKOUT);
   };
 
-  return { start, isStarting };
+  return { start };
 };

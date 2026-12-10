@@ -62,6 +62,8 @@ const PaymentCallbackPage: React.FC = () => {
     else history.replace(ROUTES.MARKET);
   };
 
+  const testNote = data?.isTest ? ' This was a test, so no money moved.' : '';
+
   const body = () => {
     if (!reference) {
       return (
@@ -93,9 +95,9 @@ const PaymentCallbackPage: React.FC = () => {
     if (data?.status === 'completed') {
       return (
         <Status icon={checkmarkCircle} tone="text-green-600 dark:text-green-400" title="Payment complete"
-          detail={data.kind === 'premium'
+          detail={(data.kind === 'premium'
             ? 'Your account is now Premium.'
-            : 'You now have full access.'}>
+            : 'You now have full access.') + testNote}>
           <Button onClick={goOnward}>Continue</Button>
         </Status>
       );
@@ -110,7 +112,7 @@ const PaymentCallbackPage: React.FC = () => {
       return (
         <Status icon={checkmarkCircle} tone="text-green-600 dark:text-green-400"
           title="Payment complete"
-          detail="Your order is with the seller. Track it under Orders and confirm once the work arrives.">
+          detail={'Your order is with the seller. Track it under Orders and confirm once the work arrives.' + testNote}>
           <Button onClick={goOnward}>View order</Button>
         </Status>
       );
@@ -119,7 +121,9 @@ const PaymentCallbackPage: React.FC = () => {
     if (data?.status === 'pending') {
       return (
         <Status icon={timeOutline} tone="text-amber-500" title="Payment still processing"
-          detail="Your bank hasn't confirmed this yet. It will unlock automatically once they do.">
+          detail={data.isTest
+            ? 'This test payment was set to stay pending, so nothing will unlock.'
+            : "Your bank hasn't confirmed this yet. It will unlock automatically once they do."}>
           <Button onClick={() => refetch()}>Check again</Button>
         </Status>
       );
@@ -137,8 +141,8 @@ const PaymentCallbackPage: React.FC = () => {
 
     return (
       <Status icon={alertCircle} tone="text-wilde-muted" title="Payment not completed"
-        detail="Nothing was charged. You can try again whenever you're ready.">
-        <Button onClick={() => history.replace(ROUTES.MARKET)}>Back to Marketplace</Button>
+        detail={"Nothing was charged. You can try again whenever you're ready." + testNote}>
+        <Button onClick={() => history.replace(ROUTES.CHECKOUT)}>Try again</Button>
       </Status>
     );
   };

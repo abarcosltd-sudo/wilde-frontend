@@ -43,6 +43,7 @@ const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorProps>(
   ({ value, onChange, placeholder, className }, ref) => {
     const divRef = useRef<HTMLDivElement>(null);
     const lastValue = useRef(value);
+    const lastRange = useRef<Range | null>(null);
 
     // The div renders empty, so text that is already there at mount has to be
     // written in; the effect below only reacts to later changes.
@@ -56,6 +57,19 @@ const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorProps>(
       el.innerHTML = sanitizeHtml(value);
       lastValue.current = value;
     }, [value]);
+
+    // Remembers where the cursor was, so a toolbar button reached with the
+    // keyboard still formats that spot and not the start of the text.
+    useEffect(() => {
+      const remember = () => {
+        const selection = window.getSelection();
+        if (!selection?.rangeCount) return;
+        const range = selection.getRangeAt(0);
+        if (divRef.current?.contains(range.commonAncestorContainer)) lastRange.current = range.cloneRange();
+      };
+      document.addEventListener('selectionchange', remember);
+      return () => document.removeEventListener('selectionchange', remember);
+    }, []);
 
     const handleInput = () => {
       const el = divRef.current;
@@ -74,7 +88,15 @@ const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorProps>(
 
     useImperativeHandle(ref, () => ({
       exec: (command, arg) => {
-        divRef.current?.focus();
+        const el = divRef.current;
+        if (!el) return;
+        const selection = window.getSelection();
+        const isInside = !!selection?.anchorNode && el.contains(selection.anchorNode);
+        el.focus();
+        if (!isInside && lastRange.current) {
+          selection?.removeAllRanges();
+          selection?.addRange(lastRange.current);
+        }
         document.execCommand(command, false, arg);
         handleInput();
       },

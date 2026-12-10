@@ -2,7 +2,9 @@ import api from './api.service';
 import { ApiResponse } from '@/types';
 
 export type PurchaseKind = 'work' | 'listing' | 'premium';
-export type PaymentProvider = 'paystack' | 'flutterwave';
+/** `test` moves no money, and the server only allows it for listed testers. */
+export type PaymentProvider = 'paystack' | 'flutterwave' | 'test';
+export type TestOutcome = 'success' | 'declined' | 'pending';
 export type PremiumPlan = 'monthly' | 'yearly';
 
 export interface InitiatedPayment {
@@ -25,7 +27,11 @@ export interface VerifiedPayment {
   orderId: string;
   kind?: PurchaseKind;
   workId?: string | null;
+  isTest?: boolean;
 }
+
+/** A sleeping server can take most of a minute to answer the first request. */
+const PAYMENT_TIMEOUT = 60_000;
 
 /**
  * Sends only *what* is being bought. The price is resolved server-side from the
@@ -37,14 +43,18 @@ export const initiatePayment = (
   targetId?: string,
   provider: PaymentProvider = 'paystack',
   plan?: PremiumPlan,
-) => api.post<ApiResponse<InitiatedPayment>>('/payments/initiate', { kind, targetId, provider, plan });
+  testOutcome?: TestOutcome,
+) => api.post<ApiResponse<InitiatedPayment>>(
+  '/payments/initiate', { kind, targetId, provider, plan, testOutcome }, { timeout: PAYMENT_TIMEOUT });
 
 export const verifyPayment = (reference: string) =>
-  api.get<ApiResponse<VerifiedPayment>>(`/payments/verify/${reference}`);
+  api.get<ApiResponse<VerifiedPayment>>(`/payments/verify/${reference}`, { timeout: PAYMENT_TIMEOUT });
 
 export interface PremiumPricing {
   currency: 'NGN' | 'USD';
   plans: { id: PremiumPlan; amount: number }[];
+  /** True when this account may use the test payment method. */
+  testPayments?: boolean;
   limits: {
     /** False until the operator switches the free limits on. */
     enabled: boolean;

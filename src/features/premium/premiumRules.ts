@@ -29,7 +29,7 @@ export const isPremiumActive = (user: Membership, now = new Date()) => {
 export const countWords = (body: string, isHtml: boolean): number => {
   const text = isHtml
     ? body
-        .replace(/<\/?(p|div|li|ul|ol|h[1-6]|br)\b[^>]*>/gi, ' ')
+        .replace(/<\/?(p|div|li|ul|ol|h[1-6]|br|blockquote)\b[^>]*>/gi, ' ')
         .replace(/<[^>]*>/g, '')
         .replace(/&nbsp;/gi, ' ')
     : body;

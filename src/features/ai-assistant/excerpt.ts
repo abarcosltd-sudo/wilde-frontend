@@ -5,7 +5,7 @@
 export const MAX_EXCERPT_CHARS = 8_000;
 
 const htmlToText = (html: string) => html
-  .replace(/<\/?(p|div|li|ul|ol|h[1-6]|br)\b[^>]*>/gi, '\n')
+  .replace(/<\/?(p|div|li|ul|ol|h[1-6]|br|blockquote)\b[^>]*>/gi, '\n')
   .replace(/<[^>]*>/g, '')
   .replace(/&nbsp;/gi, ' ')
   .replace(/&lt;/g, '<')

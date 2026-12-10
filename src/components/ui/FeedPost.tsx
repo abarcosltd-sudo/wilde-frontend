@@ -32,7 +32,7 @@ const FeedPost: React.FC<{ work: Work }> = ({ work }) => {
   const history = useHistory();
   const likedWorkIds = useMyLikes();
   const { toggleLike } = useToggleLike();
-  const { buy, isBuying } = useBuyWork();
+  const { buy } = useBuyWork();
   const [hasImageError, setImageError] = useState(false);
 
   const fmt = FORMATS[work.type];
@@ -105,7 +105,7 @@ const FeedPost: React.FC<{ work: Work }> = ({ work }) => {
                   <span className="font-bold text-lg">{formatCurrency(work.price ?? 0, work.currency)}</span>
                 )}
                 {isPriced && !isOwn && (
-                  <button onClick={() => buy(work)} disabled={isBuying}
+                  <button onClick={() => buy(work)}
                     className="bg-wilde-black text-wilde-on-ink rounded-full px-5 py-2.5 text-[15px]
                       font-semibold disabled:opacity-50">
                     Buy

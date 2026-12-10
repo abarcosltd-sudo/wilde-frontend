@@ -1,6 +1,5 @@
 import { useCheckout } from './useCheckout';
 import { Work } from '@/types';
-import { formatCurrency } from '@/utils';
 
 /**
  * Buys permanent access to a paywalled work.
@@ -10,16 +9,20 @@ import { formatCurrency } from '@/utils';
  * off a server-resolved price and only reaches `completed` when the payment
  * provider confirms it.
  *
- * `buy` does not resolve to a result: it hands the browser to the provider's
- * hosted checkout, and the purchase lands on `PaymentCallbackPage`.
+ * `buy` only opens the checkout screen; the purchase lands on
+ * `PaymentCallbackPage` once paid.
  */
 export const useBuyWork = () => {
-  const { start, isStarting } = useCheckout();
+  const { start } = useCheckout();
 
-  const buy = (work: Work) => start('work', work.id, {
-    title: `Unlock "${work.title}"?`,
-    text: `Buy full access for ${formatCurrency(work.price ?? 0, work.currency)}.`,
+  const buy = (work: Work) => start({
+    kind: 'work',
+    targetId: work.id,
+    title: work.title,
+    detail: 'Full access to this work. Yours to keep.',
+    amount: work.price ?? 0,
+    currency: work.currency ?? 'NGN',
   });
 
-  return { buy, isBuying: isStarting };
+  return { buy };
 };

@@ -6,6 +6,8 @@ import { createDocument } from '@/firebase/firestore.helpers';
 import { ROUTES } from '@/constants';
 import { Collections } from '@/firebase/firestore.helpers';
 import Button from '@/components/ui/Button';
+import PasswordInput from '@/components/ui/PasswordInput';
+import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
 import Swal from '@/utils/swal';
 
 const SignUpPage: React.FC = () => {
@@ -15,8 +17,8 @@ const SignUpPage: React.FC = () => {
     e.preventDefault();
     const form = e.currentTarget;
     const get = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value;
-    const cred = await signUp(get('email'), get('password'));
     try {
+      const cred = await signUp(get('email'), get('password'));
       await createDocument(Collections.USERS, {
       displayName: get('displayName'),
       username: get('username'),
@@ -48,17 +50,17 @@ const SignUpPage: React.FC = () => {
           <img src="/wilde_logo2.png" alt="WILDE" className="w-20 h-20 mx-auto object-contain" />
           <form onSubmit={handleSignUp} className="flex flex-col gap-3">
             <label htmlFor="displayName" className="text-xs text-wilde-muted">Full name</label>
-            <input id="displayName" name="displayName" placeholder="Your full name"
-              className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+            <input id="displayName" name="displayName" placeholder="Your full name" autoComplete="name"
+              className={AUTH_INPUT_CLASS} />
             <label htmlFor="username" className="text-xs text-wilde-muted">Username</label>
-            <input id="username" name="username" placeholder="@yourhandle"
-              className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+            <input id="username" name="username" placeholder="@yourhandle" autoComplete="username"
+              className={AUTH_INPUT_CLASS} />
             <label htmlFor="signup-email" className="text-xs text-wilde-muted">Email</label>
-            <input id="signup-email" name="email" type="email" placeholder="you@example.com"
-              className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+            <input id="signup-email" name="email" type="email" placeholder="you@example.com" autoComplete="email"
+              className={AUTH_INPUT_CLASS} />
             <label htmlFor="signup-password" className="text-xs text-wilde-muted">Password</label>
-            <input id="signup-password" name="password" type="password" placeholder="••••••••"
-              className="border border-wilde-border rounded-md px-3 py-2 text-sm" />
+            <PasswordInput id="signup-password" name="password" placeholder="••••••••" autoComplete="new-password"
+              className={AUTH_INPUT_CLASS} />
             <Button type="submit" expand="block">Create Account</Button>
           </form>
           <p className="text-center text-sm text-wilde-muted">
