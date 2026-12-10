@@ -147,7 +147,8 @@ export const analyticsService = {
 
   async market(days = 30): Promise<MarketSnapshot> {
     const from = startOfDay(subDays(new Date(), days - 1));
-    const orders = await adminData.since('Orders', 'createdAt', from);
+    // Test payments move no money, so they stay out of the figures.
+    const orders = (await adminData.since('Orders', 'createdAt', from)).filter((o) => !o.isTest);
 
     const paid = orders.filter((o) =>
       ['completed', 'delivered', 'in_progress'].includes(o.status));

@@ -30,7 +30,7 @@ const CHIPS: Chip[] = [
 const ServiceRow: React.FC<{ listing: GhostwriterListing }> = ({ listing }) => {
   const { user: seller } = useUser(listing.userId);
   const { user: me } = useAuthStore();
-  const { buy, isBuying } = useBuyListing();
+  const { buy } = useBuyListing();
 
   // Commissioning your own listing would charge you to work for yourself.
   const isOwnListing = me?.uid === listing.userId;
@@ -47,7 +47,7 @@ const ServiceRow: React.FC<{ listing: GhostwriterListing }> = ({ listing }) => {
       {/* Hire asks a question; Buy commissions the work and takes payment. */}
       <HireButton toUserId={listing.userId} subject={listing.title} />
       {!isOwnListing && (
-        <button onClick={() => buy(listing)} disabled={isBuying}
+        <button onClick={() => buy(listing)}
           className="shrink-0 text-xs bg-wilde-black text-wilde-on-ink rounded-md px-3 py-1.5
             transition-opacity disabled:opacity-50">
           Buy

@@ -29,7 +29,7 @@ const ReadWorkPage: React.FC = () => {
   const { workId } = useParams<{ workId: string }>();
   const history = useHistory();
   const { user } = useAuthStore();
-  const { buy, isBuying } = useBuyWork();
+  const { buy } = useBuyWork();
 
   // Shares the `['work', id]` key with the Writing Studio and Collaboration
   // screens, so moving between them doesn't refetch the document.
@@ -73,9 +73,9 @@ const ReadWorkPage: React.FC = () => {
     ? truncateHtml(content, Math.floor(content.length * PREVIEW_RATIO))
     : sanitizeHtml(content);
 
-  // Hands off to the provider's checkout; the unlock is applied when the buyer
-  // returns to PaymentCallbackPage, which reloads the app and re-reads Orders.
-  const handleBuy = () => { if (work) void buy(work); };
+  // Opens checkout; the unlock is applied when the buyer reaches
+  // PaymentCallbackPage, which reloads the app and re-reads Orders.
+  const handleBuy = () => { if (work) buy(work); };
 
   return (
     <IonPage>
@@ -159,7 +159,7 @@ const ReadWorkPage: React.FC = () => {
                     <p className="text-[15px] text-wilde-muted mb-4">
                       Unlock the full story for {formatCurrency(work.price ?? 0, work.currency)}
                     </p>
-                    <Button expand="block" isLoading={isBuying} onClick={handleBuy}>
+                    <Button expand="block" onClick={handleBuy}>
                       Unlock Full Story
                     </Button>
                   </div>

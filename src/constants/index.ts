@@ -43,6 +43,7 @@ export const ROUTES = {
   READ_WORK:      '/app/read/:workId',
   JOBS:           '/app/jobs',
   ORDERS:         '/app/orders',
+  CHECKOUT:       '/app/checkout',
   // Where payment providers redirect after checkout. Must match the backend's
   // PAYMENT_CALLBACK_URL.
   PAYMENT_CALLBACK: '/app/payment/callback',

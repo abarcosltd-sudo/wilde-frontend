@@ -3,8 +3,7 @@ import {
   IonPage, IonHeader, IonToolbar, IonContent, IonFooter, IonIcon,
 } from '@ionic/react';
 import {
-  chevronBackOutline, listOutline, textOutline, swapHorizontalOutline,
-  sparklesOutline, addOutline, trashOutline, downloadOutline,
+  chevronBackOutline, sparklesOutline, addOutline, trashOutline, downloadOutline,
 } from 'ionicons/icons';
 import { useParams, useHistory } from 'react-router-dom';
 import { useWritingStore } from '@/store/slices/writingStore';
@@ -20,34 +19,22 @@ import { ROUTES } from '@/constants';
 import { User, WorkType } from '@/types';
 import Avatar from '@/components/ui/Avatar';
 import IconButton from '@/components/ui/IconButton';
-import Tooltip from '@/components/ui/Tooltip';
 import RichTextEditor, { RichTextEditorHandle } from '@/components/ui/RichTextEditor';
 import UploadDropzone from '@/components/ui/UploadDropzone';
 import CollaboratorPickerModal from '@/features/writing/components/CollaboratorPickerModal';
 import PublishModal from '@/features/writing/components/PublishModal';
+import FormattingToolbar from '@/features/writing/components/FormattingToolbar';
 import AiPromptModal from '@/features/ai-assistant/components/AiPromptModal';
 import { AiMode } from '@/features/ai-assistant/promptTopics';
 import { recentWriting } from '@/features/ai-assistant/excerpt';
-import { exportWork, EXPORT_FORMATS, ExportFormat } from '@/features/premium/services/export.service';
+import {
+  exportWork, plainToHtml, EXPORT_FORMATS, ExportFormat,
+} from '@/features/premium/services/export.service';
 import { escapeHtml, formatBytes } from '@/utils';
 import Swal from '@/utils/swal';
 import { saveStatusFor } from '@/utils/workFlow';
 import { usePremium } from '@/features/premium/hooks/usePremium';
 import { canChangeWords, countWords } from '@/features/premium/premiumRules';
-
-const TOOLBAR_BUTTONS = [
-  { key: 'bold', label: 'Bold', display: 'B', command: 'bold' },
-  { key: 'italic', label: 'Italic', display: 'I', command: 'italic' },
-  { key: 'underline', label: 'Underline', display: 'U', command: 'underline' },
-  { key: 'list', label: 'Bulleted list', icon: listOutline, command: 'insertUnorderedList' },
-  { key: 'strike', label: 'Strikethrough', icon: textOutline, command: 'strikeThrough' },
-] as const;
-
-const ALIGN_COMMANDS = ['justifyLeft', 'justifyCenter', 'justifyRight'] as const;
-
-// One button cycles through the three alignments, so its label has to name the
-// alignment currently applied rather than a fixed "Text alignment".
-const ALIGN_LABELS = ['Aligned left', 'Aligned centre', 'Aligned right'] as const;
 
 /**
  * Storage rules cap uploads under `works/{workId}` at 20MB and don't restrict
@@ -55,11 +42,6 @@ const ALIGN_LABELS = ['Aligned left', 'Aligned centre', 'Aligned right'] as cons
  * accepted by the server but is a poor thumbnail and a slow feed.
  */
 const COVER_MAX_BYTES = 5 * 1024 * 1024;
-
-const TOOLBAR_BUTTON_CLASS =
-  'min-w-11 min-h-9 flex items-center justify-center text-xs px-2 py-1 border border-wilde-border ' +
-  'rounded transition-colors active:bg-wilde-subtle focus-visible:outline-none ' +
-  'focus-visible:ring-2 focus-visible:ring-wilde-black';
 
 const TYPE_CONFIG: Record<WorkType, {
   sectionLabel?: string;
@@ -85,7 +67,6 @@ const WritingStudioPage: React.FC = () => {
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [isPublishOpen, setPublishOpen] = useState(false);
   const [aiOpenOn, setAiOpenOn] = useState<AiMode | null>(null);
-  const [alignIndex, setAlignIndex] = useState(0);
   const editorRef = useRef<RichTextEditorHandle>(null);
 
   useEffect(() => { load(); }, [workId]);
@@ -254,9 +235,20 @@ const WritingStudioPage: React.FC = () => {
           .map((c, i) => `<h3>${escapeHtml(chapterLabel(c, i))}</h3>${
             c.id === activeChapter?.id ? chapterDraft : (c.content ?? '')}`)
           .join('')
-      : (currentWork?.content ?? '');
+      : config.showToolbar
+        ? (currentWork?.content ?? '')
+        : plainToHtml(currentWork?.content ?? '');
 
-    await exportWork(currentWork?.title || 'Untitled', body, format as ExportFormat);
+    const cover = currentWork?.coverImageUrl;
+    try {
+      const { coverAdded } = await exportWork(
+        currentWork?.title || 'Untitled', body, format as ExportFormat, cover);
+      if (cover && !coverAdded && format !== 'txt') {
+        showToast("Exported, but the cover image couldn't be loaded", 'warning');
+      }
+    } catch {
+      showToast("Couldn't export. Please try again.", 'danger');
+    }
   };
 
   /**
@@ -365,12 +357,6 @@ const WritingStudioPage: React.FC = () => {
   // to update the work itself.
   const handleCollaboratorsSaved = (users: User[]) => setCollaborators(users.map(u => u.id));
 
-  const handleAlign = () => {
-    const nextIndex = (alignIndex + 1) % ALIGN_COMMANDS.length;
-    setAlignIndex(nextIndex);
-    editorRef.current?.exec(ALIGN_COMMANDS[nextIndex]);
-  };
-
   return (
     <IonPage>
       <IonHeader>
@@ -411,27 +397,6 @@ const WritingStudioPage: React.FC = () => {
                   Unpublish
                 </button>
               </span>
-            </div>
-          )}
-          {config.showToolbar && (
-            <div className="flex gap-2 px-4 py-2 border-t border-wilde-border">
-              {TOOLBAR_BUTTONS.map(t => (
-                <Tooltip key={t.key} label={t.label}>
-                  <button
-                    onClick={() => editorRef.current?.exec(t.command)}
-                    aria-label={t.label}
-                    className={TOOLBAR_BUTTON_CLASS}>
-                    {'display' in t ? t.display : <IonIcon icon={t.icon} aria-hidden="true" />}
-                  </button>
-                </Tooltip>
-              ))}
-              <Tooltip label={ALIGN_LABELS[alignIndex]}>
-                <button onClick={handleAlign}
-                  aria-label={ALIGN_LABELS[alignIndex]}
-                  className={TOOLBAR_BUTTON_CLASS}>
-                  <IonIcon icon={swapHorizontalOutline} aria-hidden="true" />
-                </button>
-              </Tooltip>
             </div>
           )}
           {/* Shows what the timeline card will use, so the choice is verifiable
@@ -556,6 +521,7 @@ const WritingStudioPage: React.FC = () => {
 
       <IonFooter>
         <IonToolbar>
+          {config.showToolbar && <FormattingToolbar editor={editorRef} />}
           {/* Saving mid-upload would persist the work without the cover URL the
               user is watching arrive, so both writes wait for it. */}
           <div className="flex gap-2 p-4 text-center">

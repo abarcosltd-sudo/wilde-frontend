@@ -40,6 +40,7 @@ import MarketplacePage from '@/pages/marketplace/MarketplacePage';
 import JobsPage from '@/pages/marketplace/JobsPage';
 import OrdersPage from '@/pages/marketplace/OrdersPage';
 import PaymentCallbackPage from '@/pages/marketplace/PaymentCallbackPage';
+import CheckoutPage from '@/pages/marketplace/CheckoutPage';
 import NotificationsPage from '@/pages/main/NotificationsPage';
 import CommunityPage from '@/pages/community/CommunityPage';
 import ProfileDashPage from '@/pages/profile/ProfileDashPage';
@@ -76,6 +77,7 @@ const AppRouter: React.FC = () => (
               <Route exact path={ROUTES.COLLABORATION}  component={CollaborationPage} />
               <Route exact path={ROUTES.JOBS}           component={JobsPage} />
             <Route exact path={ROUTES.ORDERS}         component={OrdersPage} />
+              <Route exact path={ROUTES.CHECKOUT}       component={CheckoutPage} />
               <Route exact path={ROUTES.PAYMENT_CALLBACK} component={PaymentCallbackPage} />
               <Route exact path={ROUTES.NOTIFICATIONS}  component={NotificationsPage} />
               <Route exact path={ROUTES.COMMUNITY}      component={CommunityPage} />

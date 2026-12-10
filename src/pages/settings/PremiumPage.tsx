@@ -4,7 +4,8 @@ import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import { chevronBackOutline, checkmarkCircle, star } from 'ionicons/icons';
 import { useHistory } from 'react-router-dom';
 import { format } from 'date-fns';
-import { PaymentProvider, PremiumPlan, PremiumPricing } from '@/services/payment.service';
+import { PremiumPlan, PremiumPricing } from '@/services/payment.service';
+import { useCheckout } from '@/features/marketplace/hooks/useCheckout';
 import { usePremium } from '@/features/premium/hooks/usePremium';
 import { formatCurrency } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
@@ -24,11 +25,6 @@ const PLAN_LABELS: Record<PremiumPlan, { name: string; per: string }> = {
   yearly:  { name: 'Yearly',  per: 'a year' },
 };
 
-const PROVIDERS: { value: PaymentProvider; label: string }[] = [
-  { value: 'paystack',    label: 'Paystack' },
-  { value: 'flutterwave', label: 'Flutterwave' },
-];
-
 const choiceClass = (chosen: boolean) =>
   'flex-1 rounded-2xl border transition-colors focus-visible:outline-none focus-visible:ring-2 ' +
   'focus-visible:ring-brand-strong ' +
@@ -36,14 +32,22 @@ const choiceClass = (chosen: boolean) =>
 
 const PremiumPage: React.FC = () => {
   const history = useHistory();
-  const {
-    isPremium, isLifetime, premiumUntil, pricing, pricingError, upgrade, isPending,
-  } = usePremium();
+  const { isPremium, isLifetime, premiumUntil, pricing, pricingError } = usePremium();
+  const { start } = useCheckout();
   const [plan, setPlan] = useState<PremiumPlan>('yearly');
-  const [provider, setProvider] = useState<PaymentProvider>('paystack');
 
   const amountOf = (id: PremiumPlan) => pricing?.plans.find(p => p.id === id)?.amount ?? 0;
   const yearlySaving = amountOf('monthly') * 12 - amountOf('yearly');
+
+  const checkout = () => start({
+    kind: 'premium',
+    plan,
+    title: 'Wilde Premium',
+    detail: `${PLAN_LABELS[plan].name} plan. No automatic charges: you renew when you choose${
+      isPremium ? ', and time left is kept' : ''}.`,
+    amount: amountOf(plan),
+    currency: pricing!.currency,
+  });
 
   return (
     <IonPage>
@@ -122,26 +126,11 @@ const PremiumPage: React.FC = () => {
                       </div>
                     </fieldset>
 
-                    <fieldset className="mb-6">
-                      <legend className="text-[13px] text-wilde-muted mb-2">Pay with</legend>
-                      <div className="flex gap-3">
-                        {PROVIDERS.map(p => (
-                          <button key={p.value} type="button" onClick={() => setProvider(p.value)}
-                            aria-pressed={provider === p.value}
-                            className={`${choiceClass(provider === p.value)} py-2.5 text-sm`}>
-                            {p.label}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
-
-                    <Button expand="block" isLoading={isPending}
-                      onClick={() => upgrade({ plan, provider })}>
+                    <Button expand="block" onClick={checkout}>
                       {isPremium ? 'Add more time' : 'Get Premium'}
                     </Button>
                     <p className="text-[13px] text-wilde-muted text-center mt-3 text-pretty">
-                      You'll pay on {PROVIDERS.find(p => p.value === provider)?.label}. No automatic
-                      charges: you renew when you choose{isPremium ? ', and time left is kept' : ''}.
+                      You'll choose how to pay on the next screen. No automatic charges.
                     </p>
                   </>
                 )}

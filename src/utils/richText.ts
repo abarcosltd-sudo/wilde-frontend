@@ -3,7 +3,8 @@ import DOMPurify from 'dompurify';
 const ALLOWED_TAGS = [
   'b', 'strong', 'i', 'em', 'u', 's', 'strike', 'ul', 'ol', 'li', 'br', 'div', 'p', 'span',
   // Chapter headings, emitted by the reader when it stitches a long work together.
-  'h2', 'h3', 'h4',
+  // `h3` is also the editor's Heading button.
+  'h2', 'h3', 'h4', 'blockquote',
 ];
 
 export const sanitizeHtml = (html: string) =>
@@ -57,7 +58,7 @@ export const truncateHtml = (html: string, maxChars: number): string => {
  */
 export const toPlainText = (html: string): string => {
   const doc = new DOMParser().parseFromString(
-    html.replace(/<\/(p|div|li|h[2-4])>|<br\s*\/?>/gi, ' '), 'text/html');
+    html.replace(/<\/(p|div|li|h[2-4]|blockquote)>|<br\s*\/?>/gi, ' '), 'text/html');
   return (doc.body.textContent ?? '')
     .replace(/[ \t]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')

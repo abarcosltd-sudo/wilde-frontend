@@ -288,6 +288,23 @@ select:focus-visible {
   padding-left: 1.25em;
 }
 
+.rich-text-content h2,
+.rich-text-content h3,
+.rich-text-content h4 {
+  font-size: 1.25em;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0.75em 0 0.25em;
+}
+
+.rich-text-content blockquote {
+  border-left: 3px solid rgb(var(--wilde-border));
+  padding-left: 0.9em;
+  margin: 0.5em 0;
+  color: rgb(var(--wilde-muted));
+  font-style: italic;
+}
+
 /* SweetAlert ships its own light palette; these pull it onto the theme tokens
    so a confirm dialog at 9pm isn't a white flash. */
 .swal2-popup {
