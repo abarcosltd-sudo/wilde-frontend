@@ -92,6 +92,19 @@ export const adminApi = {
   /** Sets a custom claim, so the backend must own it. */
   setUserRole: (uid: string, role: string | null) =>
     http.post(`/users/${uid}/role`, { role }),
+
+  /**
+   * Which of these Users documents have no sign-in account left.
+   *
+   * The Auth directory is only visible to the Admin SDK, so the table cannot
+   * work this out for itself — a row whose account was deleted looks perfectly
+   * ordinary until someone acts on it.
+   */
+  usersAuthStatus: (uids: string[]) =>
+    http.post<{ data: { missing: string[]; checked: number } }>(
+      '/users/auth-status', { uids },
+    ).then((r) => r.data.data),
+
   suspendUser: (uid: string, reason: string, until?: string) =>
     http.post(`/users/${uid}/suspend`, { reason, until }),
   reinstateUser: (uid: string) => http.post(`/users/${uid}/reinstate`),
