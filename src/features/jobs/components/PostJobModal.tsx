@@ -55,20 +55,24 @@ const PostJobModal: React.FC<Props> = ({ isOpen, onClose, onPosted }) => {
         </div>
         <div className="flex flex-col gap-3">
           <div>
-            <label className="text-xs text-wilde-muted mb-1 block">Title</label>
-            <input value={title} onChange={e => setTitle(e.target.value)}
+            {/* `htmlFor`/`id` rather than a bare <label>: these labels are
+                siblings of their field, not wrappers, so without the pairing a
+                screen reader announces an unnamed text box and the label text
+                is read as loose prose somewhere above it. */}
+            <label htmlFor="job-title" className="text-xs text-wilde-muted mb-1 block">Title</label>
+            <input id="job-title" value={title} onChange={e => setTitle(e.target.value)}
               placeholder="Ghostwriter for a short story"
               className="w-full border border-wilde-border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
-            <label className="text-xs text-wilde-muted mb-1 block">Role needed</label>
-            <input value={neededRole} onChange={e => setNeededRole(e.target.value)}
+            <label htmlFor="job-role" className="text-xs text-wilde-muted mb-1 block">Role needed</label>
+            <input id="job-role" value={neededRole} onChange={e => setNeededRole(e.target.value)}
               placeholder="Writer"
               className="w-full border border-wilde-border rounded-lg px-3 py-2 text-sm" />
           </div>
           <div>
-            <label className="text-xs text-wilde-muted mb-1 block">Budget (₦)</label>
-            <input type="number" value={budget} onChange={e => setBudget(e.target.value)}
+            <label htmlFor="job-budget" className="text-xs text-wilde-muted mb-1 block">Budget (₦)</label>
+            <input id="job-budget" type="number" value={budget} onChange={e => setBudget(e.target.value)}
               placeholder="20000"
               className="w-full border border-wilde-border rounded-lg px-3 py-2 text-sm" />
           </div>
