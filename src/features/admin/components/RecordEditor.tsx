@@ -8,7 +8,7 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/react';
-import Swal from 'sweetalert2';
+import { useConfirm } from '@/hooks/useDialog';
 
 import { formatWhen, humanise, statusTone } from '../utils/format';
 import { useCan } from '../hooks/useAdminAuth';
@@ -27,11 +27,21 @@ interface RecordEditorProps {
 const inputClass =
   'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none';
 
+/**
+ * Ties each control to the `<label>` rendered beside it. The label is a
+ * sibling, not a wrapper, so without this pairing every field in the admin
+ * editor is an unnamed box to a screen reader and the label text is read as
+ * stray prose above it. Boolean is the exception: there the label does wrap
+ * its checkbox and needs nothing.
+ */
+export const fieldInputId = (fieldKey: string) => `record-field-${fieldKey}`;
+
 const Field: React.FC<{
   field: FieldDef;
   value: unknown;
   onChange: (value: unknown) => void;
 }> = ({ field, value, onChange }) => {
+  const id = fieldInputId(field.key);
   switch (field.kind) {
     case 'boolean':
       return (
@@ -42,7 +52,8 @@ const Field: React.FC<{
       );
     case 'enum':
       return (
-        <select value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} className={inputClass}>
+        <select id={id} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}
+          className={inputClass}>
           <option value="">—</option>
           {field.options?.map((option) => (
             <option key={option} value={option}>{humanise(option)}</option>
@@ -53,6 +64,7 @@ const Field: React.FC<{
     case 'money':
       return (
         <input
+          id={id}
           type="number"
           value={value === undefined || value === null ? '' : String(value)}
           onChange={(e) => onChange(e.target.value === '' ? null : Number(e.target.value))}
@@ -63,6 +75,7 @@ const Field: React.FC<{
     case 'richtext':
       return (
         <textarea
+          id={id}
           rows={field.kind === 'richtext' ? 10 : 4}
           value={String(value ?? '')}
           onChange={(e) => onChange(e.target.value)}
@@ -72,6 +85,7 @@ const Field: React.FC<{
     case 'array':
       return (
         <input
+          id={id}
           value={Array.isArray(value) ? value.join(', ') : String(value ?? '')}
           onChange={(e) => onChange(e.target.value.split(',').map((v) => v.trim()).filter(Boolean))}
           className={inputClass}
@@ -81,6 +95,7 @@ const Field: React.FC<{
     default:
       return (
         <input
+          id={id}
           value={String(value ?? '')}
           onChange={(e) => onChange(e.target.value)}
           className={inputClass}
@@ -93,6 +108,7 @@ export const RecordEditor: React.FC<RecordEditorProps> = ({
   type, record, onClose, onSave, onDelete, saving,
 }) => {
   const can = useCan();
+  const askConfirm = useConfirm();
   const [draft, setDraft] = useState<Record<string, unknown>>({});
 
   useEffect(() => setDraft({}), [record?.id]);
@@ -118,15 +134,13 @@ export const RecordEditor: React.FC<RecordEditorProps> = ({
   const valueOf = (key: string) => (key in draft ? draft[key] : record[key]);
 
   const confirmDelete = async () => {
-    const result = await Swal.fire({
-      title: `Delete this ${type.label.toLowerCase()}?`,
-      text: 'Permanent. If you only want it out of public view, set the status to hidden instead.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      confirmButtonColor: '#e11d48',
+    const confirmed = await askConfirm({
+      header: `Delete this ${type.label.toLowerCase()}?`,
+      message: 'Permanent. If you only want it out of public view, set the status to hidden instead.',
+      confirmText: 'Delete',
+      destructive: true,
     });
-    if (result.isConfirmed) onDelete(record.id);
+    if (confirmed) onDelete(record.id);
   };
 
   return (
@@ -160,7 +174,8 @@ export const RecordEditor: React.FC<RecordEditorProps> = ({
               {editable.map((field) => (
                 <div key={field.key}>
                   {field.kind !== 'boolean' && (
-                    <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">
+                    <label htmlFor={fieldInputId(field.key)}
+                      className="mb-1 block text-xs font-medium uppercase tracking-wide text-slate-500">
                       {field.label}
                     </label>
                   )}

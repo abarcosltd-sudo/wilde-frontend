@@ -31,7 +31,7 @@ import {
   exportWork, plainToHtml, EXPORT_FORMATS, ExportFormat,
 } from '@/features/premium/services/export.service';
 import { escapeHtml, formatBytes } from '@/utils';
-import Swal from '@/utils/swal';
+import { useConfirm, usePrompt } from '@/hooks/useDialog';
 import { saveStatusFor } from '@/utils/workFlow';
 import { usePremium } from '@/features/premium/hooks/usePremium';
 import { canChangeWords, countWords } from '@/features/premium/premiumRules';
@@ -64,6 +64,8 @@ const WritingStudioPage: React.FC = () => {
   const { currentWork, updateContent, updateTitle, setCoverImage, setCollaborators, isSaving } = useWritingStore();
   const { load, save, publish } = useWorkEditor(workId);
   const showToast = useUiStore(s => s.showToast);
+  const askConfirm = useConfirm();
+  const askFor = usePrompt();
   const [isPickerOpen, setPickerOpen] = useState(false);
   const [isPublishOpen, setPublishOpen] = useState(false);
   const [aiOpenOn, setAiOpenOn] = useState<AiMode | null>(null);
@@ -129,15 +131,13 @@ const WritingStudioPage: React.FC = () => {
   };
 
   const handleDeleteChapter = async (chapterId: string) => {
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: 'Delete this chapter?',
-      text: 'Its text will be permanently removed.',
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Cancel',
+    const confirmed = await askConfirm({
+      header: 'Delete this chapter?',
+      message: 'Its text will be permanently removed.',
+      confirmText: 'Delete',
+      destructive: true,
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
     removeChapter(chapterId);
     if (chapterId === activeChapter?.id) setActiveChapterId(null);
   };
@@ -192,15 +192,13 @@ const WritingStudioPage: React.FC = () => {
    * writer what they have just typed.
    */
   const offerPremium = async (title: string, text: string) => {
-    const result = await Swal.fire({
-      icon: 'info',
-      title,
-      text: `${text} Your work will be saved first${isLive ? ', and readers will see the changes' : ''}.`,
-      showCancelButton: true,
-      confirmButtonText: 'See Premium',
-      cancelButtonText: 'Not now',
+    const confirmed = await askConfirm({
+      header: title,
+      message: `${text} Your work will be saved first${isLive ? ', and readers will see the changes' : ''}.`,
+      confirmText: 'See Premium',
+      cancelText: 'Not now',
     });
-    if (!result.isConfirmed || !currentWork) return;
+    if (!confirmed || !currentWork) return;
     try {
       await flushActiveChapter();
       await save(saveStatusFor(currentWork.status));
@@ -216,15 +214,11 @@ const WritingStudioPage: React.FC = () => {
       await offerPremium('Export is part of Premium', 'Premium lets you export to PDF, Word and plain text.');
       return;
     }
-    const { value: format } = await Swal.fire({
-      icon: 'question',
-      title: 'Export this work',
-      input: 'select',
-      inputOptions: Object.fromEntries(EXPORT_FORMATS.map(f => [f.value, f.label])),
-      inputValue: 'pdf',
-      showCancelButton: true,
-      confirmButtonText: 'Export',
-      cancelButtonText: 'Cancel',
+    const format = await askFor({
+      header: 'Export this work',
+      choices: EXPORT_FORMATS.map(f => ({ value: f.value, label: f.label })),
+      selected: 'pdf',
+      confirmText: 'Export',
     });
     if (!format) return;
 
@@ -265,15 +259,13 @@ const WritingStudioPage: React.FC = () => {
   });
 
   const handleRemoveCover = async () => {
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: 'Remove this cover image?',
-      text: 'The work will fall back to a placeholder on the timeline.',
-      showCancelButton: true,
-      confirmButtonText: 'Remove',
-      cancelButtonText: 'Cancel',
+    const confirmed = await askConfirm({
+      header: 'Remove this cover image?',
+      message: 'The work will fall back to a placeholder on the timeline.',
+      confirmText: 'Remove',
+      destructive: true,
     });
-    if (result.isConfirmed) {
+    if (confirmed) {
       setCoverImage('');
       // Clears the local preview too, which would otherwise keep showing the
       // image the user just removed.
@@ -291,15 +283,12 @@ const WritingStudioPage: React.FC = () => {
   const handleSave = async () => {
     if (!currentWork) return;
     if (!isLive) {
-      const result = await Swal.fire({
-        icon: 'question',
-        title: 'Save as draft?',
-        text: 'Your changes will be saved as a draft. You can publish later.',
-        showCancelButton: true,
-        confirmButtonText: 'Save Draft',
-        cancelButtonText: 'Cancel',
+      const confirmed = await askConfirm({
+        header: 'Save as draft?',
+        message: 'Your changes will be saved as a draft. You can publish later.',
+        confirmText: 'Save Draft',
       });
-      if (!result.isConfirmed) return;
+      if (!confirmed) return;
     }
     try {
       await flushActiveChapter();
@@ -314,17 +303,15 @@ const WritingStudioPage: React.FC = () => {
   // text is kept; only visibility changes. Deliberate and confirmed, and never
   // reachable by tapping an ordinary save.
   const handleUnpublish = async () => {
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: 'Unpublish this work?',
-      text: 'It will leave feeds, the marketplace and your profile, and become a draft again. ' +
+    const confirmed = await askConfirm({
+      header: 'Unpublish this work?',
+      message: 'It will leave feeds, the marketplace and your profile, and become a draft again. ' +
         'Your text is kept, and you can publish it again any time.',
-      showCancelButton: true,
-      confirmButtonText: 'Unpublish',
-      cancelButtonText: 'Keep it live',
-      focusCancel: true,
+      confirmText: 'Unpublish',
+      cancelText: 'Keep it live',
+      destructive: true,
     });
-    if (!result.isConfirmed) return;
+    if (!confirmed) return;
     try {
       await flushActiveChapter();
       await save('draft');
@@ -409,7 +396,11 @@ const WritingStudioPage: React.FC = () => {
                 label="cover image"
                 upload={coverUpload}
                 currentUrl={currentWork?.coverImageUrl}
-                hint="Drag an image here, or tap — it becomes the timeline thumbnail"
+                // The licence reminder sits here, where the file is chosen,
+                // rather than only in the Terms. An image found through a
+                // search is almost never free to use, and the moment to say so
+                // is before the upload, not in a takedown notice afterwards.
+                hint="Drag an image here, or tap — it becomes the timeline thumbnail. Use only images you own or are licensed to use"
                 doneHint="Added — save or publish to keep it"
                 onRemove={hasCover ? handleRemoveCover : undefined} />
             </div>
@@ -453,10 +444,14 @@ const WritingStudioPage: React.FC = () => {
                 label="artwork"
                 upload={coverUpload}
                 currentUrl={currentWork?.coverImageUrl}
-                hint={`JPG, PNG or WebP · up to ${formatBytes(COVER_MAX_BYTES)}`}
+                hint={`JPG, PNG or WebP · up to ${formatBytes(COVER_MAX_BYTES)} · only images you own or are licensed to use`}
                 doneHint="Added — save or publish to keep it"
                 onRemove={hasCover ? handleRemoveCover : undefined} />
+              {/* The title input above is named; this is the body. Without a
+                  name a screen reader reaches the main writing surface and
+                  announces an unlabelled text box. */}
               <textarea
+                aria-label="Description"
                 className="w-full text-sm leading-relaxed resize-none focus:outline-none min-h-24"
                 placeholder={config.placeholder}
                 value={currentWork?.content ?? ''}
@@ -502,6 +497,7 @@ const WritingStudioPage: React.FC = () => {
             </>
           ) : (
             <textarea
+              aria-label={isLongWork && activeChapter ? `Chapter: ${activeChapter.title}` : 'Your writing'}
               className={`w-full h-full ${bodySize} resize-none focus:outline-none ${config.font}`}
               placeholder={config.placeholder}
               value={editorValue}

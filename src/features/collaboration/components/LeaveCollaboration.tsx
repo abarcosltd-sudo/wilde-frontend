@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateDocument, arrayRemove, Collections } from '@/firebase/firestore.helpers';
 import { useAuthStore } from '@/store/slices/authStore';
 import { useUiStore } from '@/store/slices/uiStore';
-import Swal from '@/utils/swal';
+import { useConfirm } from '@/hooks/useDialog';
 import { Work } from '@/types';
 
 /**
@@ -14,6 +14,8 @@ const LeaveCollaboration: React.FC<{ work: Work }> = ({ work }) => {
   const { user } = useAuthStore();
   const qc = useQueryClient();
   const showToast = useUiStore(s => s.showToast);
+  // Above the early return below — hooks cannot sit after a conditional exit.
+  const askConfirm = useConfirm();
 
   const { mutate: leave, isPending } = useMutation({
     mutationFn: () => updateDocument(Collections.WORKS, work.id, { collaborators: arrayRemove(user!.uid) }),
@@ -28,16 +30,14 @@ const LeaveCollaboration: React.FC<{ work: Work }> = ({ work }) => {
   if (!user || work.authorId === user.uid || !work.collaborators?.includes(user.uid)) return null;
 
   const confirm = async () => {
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: 'Leave this collaboration?',
-      text: 'The work will come off your profile and you will no longer be able to edit it.',
-      showCancelButton: true,
-      confirmButtonText: 'Leave',
-      cancelButtonText: 'Stay',
-      focusCancel: true,
+    const leaving = await askConfirm({
+      header: 'Leave this collaboration?',
+      message: 'The work will come off your profile and you will no longer be able to edit it.',
+      confirmText: 'Leave',
+      cancelText: 'Stay',
+      destructive: true,
     });
-    if (result.isConfirmed) leave();
+    if (leaving) leave();
   };
 
   return (

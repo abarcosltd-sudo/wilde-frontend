@@ -21,7 +21,7 @@ import { Skeleton, SkeletonScreen, WorkGridSkeleton } from '@/components/ui/Skel
 import EditProfileModal from '@/features/profile/components/EditProfileModal';
 import { formatCount, formatCurrency } from '@/utils';
 import { ROUTES } from '@/constants';
-import Swal from '@/utils/swal';
+import { useConfirm } from '@/hooks/useDialog';
 import { CreativeRole, Work } from '@/types';
 
 const TAB_IDS = ['works', 'likes', 'reposts', 'drafts', 'studio'] as const;
@@ -59,6 +59,8 @@ const ProfileDashPage: React.FC = () => {
   const { search } = useLocation();
   const [isEditOpen, setEditOpen] = useState(false);
   const { removeDraft, deletingId } = useDeleteDraft();
+  // Above the `if (!user)` exit below — hooks cannot run conditionally.
+  const askConfirm = useConfirm();
   const tab = tabFromSearch(search);
   const setTab = (next: Tab) =>
     history.replace(next === 'works' ? ROUTES.PROFILE : `${ROUTES.PROFILE}?tab=${next}`);
@@ -67,19 +69,17 @@ const ProfileDashPage: React.FC = () => {
 
   const works = portfolio(published, collaborations);
 
-  // Focus starts on Cancel: the safe answer should be the one Enter gives.
+  // Cancel is listed first, so the safe answer is the one nearest to hand.
   const confirmDelete = async (work: Work) => {
     const name = work.title && work.title !== 'Untitled' ? `"${work.title}"` : 'This draft';
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: 'Delete this draft?',
-      text: `${name} will be permanently deleted, along with its chapters and cover image. This can't be undone.`,
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Keep it',
-      focusCancel: true,
+    const confirmed = await askConfirm({
+      header: 'Delete this draft?',
+      message: `${name} will be permanently deleted, along with its chapters and cover image. This can't be undone.`,
+      confirmText: 'Delete',
+      cancelText: 'Keep it',
+      destructive: true,
     });
-    if (result.isConfirmed) removeDraft(work);
+    if (confirmed) removeDraft(work);
   };
 
   const tabs: { id: Tab; label: string; private?: boolean }[] = [
