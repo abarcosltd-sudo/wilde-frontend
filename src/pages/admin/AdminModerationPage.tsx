@@ -9,69 +9,10 @@ import { contentTypeById } from '../../features/admin/config/contentTypes';
 import { useCan } from '../../features/admin/hooks/useAdminAuth';
 import { formatCell, formatWhen, shortId } from '../../features/admin/utils/format';
 import { useReferenceLabels } from '../../features/admin/hooks/useReferenceLabels';
+// Shared with the sidebar's hover prefetch, which builds the same query keys.
+import { QUEUES, QUEUE_PAGE_SIZE, type QueueDef } from '../../features/admin/config/queues';
 import type { AdminRecord } from '../../features/admin/types/admin.types';
 
-interface QueueDef {
-  id: string;
-  typeId: string;
-  title: string;
-  subtitle: string;
-  filters: Record<string, unknown>;
-  orderBy: string;
-  resolve: { label: string; patch: Record<string, unknown> }[];
-}
-
-/** Everything waiting on a human decision, in the order it should be handled. */
-const QUEUES: QueueDef[] = [
-  {
-    id: 'flagged-posts',
-    typeId: 'posts',
-    title: 'Flagged posts',
-    subtitle: 'Reported by readers, still visible',
-    filters: { status: 'flagged' },
-    orderBy: 'createdAt',
-    resolve: [
-      { label: 'Keep up', patch: { status: 'visible', reportCount: 0 } },
-      { label: 'Take down', patch: { status: 'hidden' } },
-    ],
-  },
-  {
-    id: 'flagged-comments',
-    typeId: 'comments',
-    title: 'Flagged comments',
-    subtitle: 'Reported by readers, still visible',
-    filters: { status: 'flagged' },
-    orderBy: 'createdAt',
-    resolve: [
-      { label: 'Keep up', patch: { status: 'visible', reportCount: 0 } },
-      { label: 'Take down', patch: { status: 'hidden' } },
-    ],
-  },
-  {
-    id: 'pending-listings',
-    typeId: 'listings',
-    title: 'Listings awaiting approval',
-    subtitle: 'Sellers cannot trade until these clear',
-    filters: { status: 'pending' },
-    orderBy: 'createdAt',
-    resolve: [
-      { label: 'Approve', patch: { status: 'active' } },
-      { label: 'Reject', patch: { status: 'rejected' } },
-    ],
-  },
-  {
-    id: 'disputed-orders',
-    typeId: 'orders',
-    title: 'Disputed orders',
-    subtitle: 'Money is held until someone decides',
-    filters: { status: 'disputed' },
-    orderBy: 'createdAt',
-    resolve: [
-      { label: 'Side with seller', patch: { status: 'completed' } },
-      { label: 'Cancel order', patch: { status: 'cancelled' } },
-    ],
-  },
-];
 
 const AdminModerationPage: React.FC = () => (
   <AdminShell
@@ -100,7 +41,7 @@ const Queue: React.FC<{ queue: QueueDef }> = ({ queue }) => {
         filters: queue.filters,
         orderByField: queue.orderBy,
         direction: 'asc',
-        pageSize: 10,
+        pageSize: QUEUE_PAGE_SIZE,
       }),
     refetchInterval: 60_000,
   });

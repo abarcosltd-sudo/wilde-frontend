@@ -54,6 +54,14 @@ export const ROUTES = {
   PRIVACY:        '/app/settings/privacy',
   COLLABORATION:  '/app/collab/:workId',
   /**
+   * Deliberately outside `/app`, and outside both guards: the sign-up form
+   * links to the Terms, so these have to be readable before an account
+   * exists. They also need stable addresses that can be pasted into an app
+   * store listing or a payment provider's onboarding form.
+   */
+  LEGAL:          '/legal',
+  LEGAL_DOC:      '/legal/:docId',
+  /**
    * Staff-only, and deliberately outside `/app`: the admin screens carry their
    * own chrome (AdminShell) and their own gate (AdminGuard), so mounting them
    * under MainLayout would wrap them in the reader's tab bar.
@@ -61,9 +69,13 @@ export const ROUTES = {
   ADMIN:            '/admin',
   ADMIN_ANALYTICS:  '/admin/analytics',
   ADMIN_USERS:      '/admin/users',
+  ADMIN_ACTIVITY:   '/admin/activity',
   ADMIN_MARKET:     '/admin/market',
   ADMIN_MODERATION: '/admin/moderation',
   ADMIN_COLLECTION: '/admin/c/:typeId',
 } as const;
+
+/** The address of one legal document, e.g. `legalRoute('terms')`. */
+export const legalRoute = (docId: string) => `${ROUTES.LEGAL}/${docId}`;
 
 export const PAGINATION = { DEFAULT_LIMIT: 20 } as const;

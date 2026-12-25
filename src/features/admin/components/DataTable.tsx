@@ -6,7 +6,7 @@ import {
   ellipsisHorizontal,
   searchOutline,
 } from 'ionicons/icons';
-import Swal from 'sweetalert2';
+import { useConfirm } from '@/hooks/useDialog';
 
 import { EmptyState } from './StatCard';
 import { formatCell, humanise, statusTone } from '../utils/format';
@@ -40,6 +40,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   onBulk, onBulkDelete,
 }) => {
   const can = useCan();
+  const askConfirm = useConfirm();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [term, setTerm] = useState(search);
@@ -79,30 +80,26 @@ export const DataTable: React.FC<DataTableProps> = ({
   const runAction = async (record: AdminRecord, action: RowAction) => {
     setMenuFor(null);
     if (action.confirm) {
-      const result = await Swal.fire({
-        title: action.label,
-        text: action.confirm,
-        icon: action.tone === 'danger' ? 'warning' : 'question',
-        showCancelButton: true,
-        confirmButtonText: action.label,
-        confirmButtonColor: action.tone === 'danger' ? '#e11d48' : '#4f46e5',
+      const confirmed = await askConfirm({
+        header: action.label,
+        message: action.confirm,
+        confirmText: action.label,
+        destructive: action.tone === 'danger',
       });
-      if (!result.isConfirmed) return;
+      if (!confirmed) return;
     }
     onRowAction(record, action);
   };
 
   const confirmBulkDelete = async () => {
     const ids = [...selected];
-    const result = await Swal.fire({
-      title: `Delete ${ids.length} ${ids.length === 1 ? type.label.toLowerCase() : type.plural.toLowerCase()}?`,
-      text: 'This cannot be undone. Hiding is reversible — deleting is not.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      confirmButtonColor: '#e11d48',
+    const confirmed = await askConfirm({
+      header: `Delete ${ids.length} ${ids.length === 1 ? type.label.toLowerCase() : type.plural.toLowerCase()}?`,
+      message: 'This cannot be undone. Hiding is reversible — deleting is not.',
+      confirmText: 'Delete',
+      destructive: true,
     });
-    if (result.isConfirmed) {
+    if (confirmed) {
       onBulkDelete(ids);
       setSelected(new Set());
     }

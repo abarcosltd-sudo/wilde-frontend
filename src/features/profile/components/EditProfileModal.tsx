@@ -7,7 +7,7 @@ import { useFileUpload } from '@/hooks/useFileUpload';
 import { useFileDrag } from '@/hooks/useFileDrag';
 import Avatar from '@/components/ui/Avatar';
 import Button from '@/components/ui/Button';
-import Swal from '@/utils/swal';
+import { useUiStore } from '@/store/slices/uiStore';
 
 interface Props { isOpen: boolean; onClose: () => void; }
 
@@ -16,6 +16,7 @@ const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const { user, updateProfile, isSaving } = useSettings();
+  const showToast = useUiStore(s => s.showToast);
   const [displayName, setDisplayName] = useState('');
   const [bio, setBio] = useState('');
   const [photoURL, setPhotoURL] = useState('');
@@ -56,7 +57,7 @@ const EditProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   const handleSave = async () => {
     await updateProfile({ displayName: displayName.trim(), bio: bio.trim(), photoURL });
-    await Swal.fire({ icon: 'success', title: 'Profile updated', timer: 1200, showConfirmButton: false });
+    showToast('Profile updated', 'success');
     onClose();
   };
 

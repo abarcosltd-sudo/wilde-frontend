@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { IonButton, IonIcon, IonSpinner } from '@ionic/react';
 import { searchOutline } from 'ionicons/icons';
 import { useQuery } from '@tanstack/react-query';
-import Swal from 'sweetalert2';
+import { usePrompt } from '@/hooks/useDialog';
+import { useUiStore } from '@/store/slices/uiStore';
+import { apiErrorMessage } from '@/utils/apiError';
 
 import { AdminShell } from '../../features/admin/components/AdminShell';
 import { EmptyState, Section } from '../../features/admin/components/StatCard';
@@ -13,62 +15,51 @@ import {
   useAdminMutations,
 } from '../../features/admin/hooks/useAdminCollection';
 import { useCan } from '../../features/admin/hooks/useAdminAuth';
+import { useOrphanedUsers } from '../../features/admin/hooks/useOrphanedUsers';
 import {
   formatNumber,
   formatWhen,
   humanise,
   statusTone,
 } from '../../features/admin/utils/format';
-import type { AdminRecord, ContentTypeDef } from '../../features/admin/types/admin.types';
-
-/** Users get their own screen: roles and suspension are not ordinary field edits. */
-const USER_TYPE: ContentTypeDef = {
-  id: 'users',
-  collection: 'Users',
-  label: 'User',
-  plural: 'Users',
-  group: 'system',
-  icon: 'peopleOutline',
-  titleField: 'displayName',
-  createdField: 'createdAt',
-  statusField: 'status',
-  searchFields: ['username', 'displayName', 'email'],
-  fields: [
-    { key: 'displayName', label: 'Name', kind: 'string', column: true, editable: true },
-    { key: 'username', label: 'Username', kind: 'string', column: true },
-    { key: 'email', label: 'Email', kind: 'string', column: true },
-    { key: 'status', label: 'Status', kind: 'enum', column: true,
-      options: ['active', 'suspended', 'deactivated'] },
-    { key: 'role', label: 'Role', kind: 'enum', column: true,
-      options: ['', 'analyst', 'moderator', 'admin', 'superadmin'] },
-    { key: 'createdAt', label: 'Joined', kind: 'timestamp', column: true },
-  ],
-};
-
-const ROLES = ['analyst', 'moderator', 'admin', 'superadmin'] as const;
+import { USER_TYPE, USERS_PAGE_SIZE, ROLES } from '../../features/admin/config/queues';
+import type { AdminRecord } from '../../features/admin/types/admin.types';
 
 const AdminUsersPage: React.FC = () => {
   const can = useCan();
-  const list = useAdminCollection(USER_TYPE, 30);
+  // `USER_TYPE` and the page size are shared with the sidebar's hover prefetch,
+  // which builds the same query key — see features/admin/config/queues.
+  const list = useAdminCollection(USER_TYPE, USERS_PAGE_SIZE);
   const { update } = useAdminMutations('Users');
   const [term, setTerm] = useState('');
   const [selected, setSelected] = useState<AdminRecord | null>(null);
+  const askFor = usePrompt();
+  const showToast = useUiStore((s) => s.showToast);
+
+  /**
+   * Rows whose account no longer exists. Asked about the rows actually
+   * loaded, so paging further down checks the new ones too.
+   */
+  const orphans = useOrphanedUsers(useMemo(() => list.rows.map((r) => r.id), [list.rows]));
 
   const suspend = async (user: AdminRecord) => {
-    const { value: reason, isConfirmed } = await Swal.fire({
-      title: `Suspend ${user.displayName ?? user.username ?? 'this user'}?`,
-      input: 'text',
-      inputLabel: 'Reason shown to the user',
-      inputPlaceholder: 'Repeated harassment in group posts',
-      showCancelButton: true,
-      confirmButtonText: 'Suspend',
-      confirmButtonColor: '#e11d48',
-      inputValidator: (value) => (value ? null : 'Give a reason — the user sees it'),
+    const reason = await askFor({
+      header: `Suspend ${user.displayName ?? user.username ?? 'this user'}?`,
+      message: 'Give a reason — the user sees it.',
+      placeholder: 'Repeated harassment in group posts',
+      confirmText: 'Suspend',
     });
-    if (!isConfirmed) return;
+    if (reason === null) return;
+    // SweetAlert refused to close on an empty field. IonAlert has no validator,
+    // so the check moves here: say why nothing happened rather than suspending
+    // someone with a blank reason.
+    if (!reason.trim()) {
+      showToast('Suspension needs a reason — nothing was changed', 'warning');
+      return;
+    }
 
     try {
-      await adminApi.suspendUser(user.id, reason as string);
+      await adminApi.suspendUser(user.id, reason);
     } catch {
       // Backend route not live yet: fall back to the status field so the app's
       // own guards still lock the account out.
@@ -93,29 +84,36 @@ const AdminUsersPage: React.FC = () => {
   };
 
   const changeRole = async (user: AdminRecord) => {
-    const { value: role, isConfirmed } = await Swal.fire({
-      title: 'Set admin role',
-      input: 'select',
-      inputOptions: {
-        '': 'No admin access',
-        ...Object.fromEntries(ROLES.map((r) => [r, humanise(r)])),
-      },
-      inputValue: user.role ?? '',
-      showCancelButton: true,
-      confirmButtonText: 'Set role',
-      text: 'The role is written as a signed custom claim by the backend. Firestore rules read that claim, so this is what actually grants access.',
+    const role = await askFor({
+      header: 'Set admin role',
+      message: 'The role is written as a signed custom claim by the backend. Firestore rules read that claim, so this is what actually grants access.',
+      choices: [
+        { value: '', label: 'No admin access' },
+        ...ROLES.map((r) => ({ value: r, label: humanise(r) })),
+      ],
+      selected: user.role ?? '',
+      confirmText: 'Set role',
     });
-    if (!isConfirmed) return;
+    // `null` is cancel; `''` is the deliberate choice to remove the role.
+    if (role === null) return;
 
     try {
-      await adminApi.setUserRole(user.id, (role as string) || null);
-      list.refetch();
-    } catch {
-      Swal.fire({
-        icon: 'error',
-        title: 'Role not changed',
-        text: 'Custom claims can only be set server-side. Add POST /admin/users/:uid/role to wilde-backend, then try again.',
-      });
+      await adminApi.setUserRole(user.id, role || null);
+      await list.refetch();
+      // The claim is signed immediately, but the account's current ID token
+      // keeps the old one until it refreshes. Saying so beats the operator
+      // wondering why the person still cannot open the panel.
+      showToast(
+        role
+          ? `${humanise(role)} granted. Takes effect when they next sign in or refresh.`
+          : 'Admin access removed. Takes effect when their token next refreshes.',
+        'success',
+      );
+    } catch (err) {
+      // The server's own message is the useful one — "This action needs one of:
+      // superadmin", "You cannot change your own role" — so surface it rather
+      // than replacing it with a guess about what went wrong.
+      showToast(`Role not changed. ${apiErrorMessage(err)}`, 'danger');
     }
   };
 
@@ -140,10 +138,31 @@ const AdminUsersPage: React.FC = () => {
           <input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
+            // The magnifier beside it is decorative, and a placeholder is not a
+            // name — it disappears the moment anything is typed.
+            aria-label="Search users by username"
             placeholder="Search by username"
             className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </form>
+
+        {/*
+          Stated once at the top as well as per row: with thirty rows on a
+          page, a badge halfway down is easy to miss, and knowing the count is
+          what tells you whether this is one stale record or a pattern.
+        */}
+        {orphans.count > 0 && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3">
+            <p className="text-sm text-amber-900">
+              {orphans.count === 1
+                ? '1 profile below has no sign-in account.'
+                : `${orphans.count} profiles below have no sign-in account.`}{' '}
+              Their accounts were deleted and the records stayed behind, so roles and
+              suspension cannot be applied to them. Deleting the record is usually what
+              you want.
+            </p>
+          </div>
+        )}
 
         <div className="rounded-xl border border-slate-200 bg-white">
           {list.isLoading ? (
@@ -168,7 +187,22 @@ const AdminUsersPage: React.FC = () => {
                   {list.rows.map((user) => (
                     <tr key={user.id} className="hover:bg-slate-50">
                       <td className="cursor-pointer px-3 py-2" onClick={() => setSelected(user)}>
-                        <p className="font-medium text-slate-800">{user.displayName ?? '—'}</p>
+                        <p className="font-medium text-slate-800">
+                          {user.displayName ?? '—'}
+                          {/*
+                            Marked on the row rather than discovered on click:
+                            this record's account is gone, so Role and Suspend
+                            can only fail on it. Text, not just colour.
+                          */}
+                          {orphans.isOrphan(user.id) && (
+                            <span
+                              className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900"
+                              title="This profile has no sign-in account — the account was deleted and the record stayed behind. Role and suspension cannot be applied to it."
+                            >
+                              No account
+                            </span>
+                          )}
+                        </p>
                         <p className="font-mono text-xs text-slate-500">
                           {user.username ? `@${user.username}` : user.email ?? user.id}
                         </p>
@@ -186,17 +220,40 @@ const AdminUsersPage: React.FC = () => {
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right">
                         {can('users.role') && (
-                          <button onClick={() => changeRole(user)} className="mr-3 text-xs text-indigo-600 underline">
+                          <button
+                            onClick={() => changeRole(user)}
+                            /**
+                             * Disabled rather than hidden: the control belongs
+                             * on this row, it just cannot do anything here, and
+                             * removing it would read as "you lack permission".
+                             */
+                            disabled={orphans.isOrphan(user.id)}
+                            title={orphans.isOrphan(user.id)
+                              ? 'No sign-in account to hold a role'
+                              : undefined}
+                            className="mr-3 text-xs text-indigo-600 underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+                          >
                             Role
                           </button>
                         )}
                         {can('users.suspend') && (
                           user.status === 'suspended' ? (
-                            <button onClick={() => reinstate(user)} className="text-xs text-emerald-600 underline">
+                            <button
+                              onClick={() => reinstate(user)}
+                              disabled={orphans.isOrphan(user.id)}
+                              className="text-xs text-emerald-600 underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+                            >
                               Reinstate
                             </button>
                           ) : (
-                            <button onClick={() => suspend(user)} className="text-xs text-rose-600 underline">
+                            <button
+                              onClick={() => suspend(user)}
+                              disabled={orphans.isOrphan(user.id)}
+                              title={orphans.isOrphan(user.id)
+                                ? 'No sign-in account to suspend'
+                                : undefined}
+                              className="text-xs text-rose-600 underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+                            >
                               Suspend
                             </button>
                           )

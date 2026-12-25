@@ -303,6 +303,18 @@ Backend-side counterparts are tracked in `../wilde-backend/TODO.md`.
 
 - [ ] **Messaging.** `HireRequest` is one-directional: the recipient sees a
   notification and replies out of band. No threads, no reply path in-app.
+- [x] **Service purchases now deliver something** (2026-11-21) — buying a
+  listing was unreachable: `initiatePayment('listing', …)` had no caller, and the
+  Services tab only offered "Hire" (a message). Added a Buy button beside it,
+  and an Orders screen (`/app/orders`) showing Purchases and Sales for both
+  parties. A paid service settles as `active` rather than `completed` — the
+  seller still owes the work — and either party marks it delivered.
+  - `PaymentCallbackPage` reports `active` as a success. Without that, a buyer
+    who had just been charged was told "Nothing was charged."
+  - Reviewing a creator now requires a *delivered* order, not just a paid one,
+    since eligibility keys off `status == 'completed'`. Either party can close
+    the order, so neither can strand the other's ability to review.
+  - **Needs a deploy**: new `Orders {buyerId, createdAt}` composite index.
 - [ ] **Seller payouts.** Money reaches the platform account and stops there.
   `totalSales` is a counter, not a balance. The Help page states this honestly —
   keep the two in step if it changes.
@@ -618,6 +630,86 @@ a benchmark only). Findings from reading the code, each to be confirmed by a tes
   recipient addresses. Set a retention rule or drop the fields.
 - [ ] **Stand up a staging Firebase project** (or emulators) so security tests never run
   against real user data.
+
+## Premium and product feedback (2026-12-07)
+
+Decisions: Premium is ₦10,000 a month or ₦99,000 a year. Free accounts get 15,000 words per
+work, 5 AI prompts a day and no document export. Creators set their own subscription price
+(at least ₦500). Wilde's share of a creator's monthly subscription earnings is tiered, each
+rate applying only to the money in its band: 5% up to ₦20,000, 10% from there to ₦100,000,
+15% above ₦100,000. "Wilde 100" means the first 100 members.
+
+### Built
+
+- [x] **Premium can no longer be self-granted.** `firestore.rules` stops users writing
+  `isPremium`, `premiumUntil`, `premiumPlan` or `totalSales` on their own profile.
+- [x] **Monthly and yearly plans with an expiry date.** No automatic charging; paying again
+  adds to the time left. An old one-off purchase stays Premium for good.
+- [x] **Free limits** on words, AI prompts and export, off until switched on (see below).
+- [x] **Premium page** lists only what exists; a star shows beside members' names (own and
+  creator profile, side menu, feed, reader, comments).
+- [x] Fixed on the way: Premium did not show after paying until the app was reloaded; the
+  rich-text editor could open blank on text it already had; an AI prompt inserted into a
+  long work went nowhere.
+
+### Before it works for real (in this order)
+
+- [ ] **Deploy `firestore.rules`.** Until then anyone can still give themselves Premium. Not
+  run against the emulator (no Java here).
+- [ ] **Check existing accounts for `isPremium: true` with no paid premium order.** The hole
+  was open, and such an account now counts as Premium for good.
+- [ ] **Deploy the backend and app together.** The checkout request now requires a plan.
+  Replace `PREMIUM_PRICE_NGN` with `PREMIUM_MONTHLY_PRICE_NGN` and
+  `PREMIUM_YEARLY_PRICE_NGN` (or leave unset for the defaults).
+- [ ] **Run a test payment end to end** for both plans, with both providers' test keys.
+- [ ] **Then set `PREMIUM_LIMITS_ENABLED=true`** on the backend.
+
+### Known gaps
+
+- [ ] The word limit and export block are enforced in the app only. A technical user could
+  get round them; only the AI prompt limit is enforced by the server.
+- [ ] No reminder before a plan ends.
+
+### Still to build from the feedback
+
+- [x] **Likes and reposts tabs on profiles**, and collaborations alongside a creator's own
+  works. A collaborator can take their own name off a work.
+  - [ ] Deploy `firestore.rules` **before** the app, or reposting and Leave will fail.
+  - [ ] Reposts do not appear in followers' Home feed and have no count.
+  - [ ] Collaborators are added without being asked; consider an accept step.
+  - [ ] Only the newest 60 are listed, from at most 500 likes or reposts.
+- [ ] **Wilde 100 badge** for the first 100 members. Grant it with a one-off script that uses
+  the sign-up date from Firebase Auth (the profile's `createdAt` can be edited by its owner),
+  and add the new field to `serverOnlyUserFields` and to the create rule.
+- [ ] **Full analytics** for Premium (trends over time; needs views and likes recorded by date).
+- [ ] **Fewer ads for Premium.** There are no ads yet.
+- [ ] **Gift Premium** to someone else.
+- [ ] **Invite a friend:** 7 or 14 days of Premium when they register. Needs invite links and a
+  server check against fake sign-ups.
+- [ ] **Creator subscriptions** (minimum ₦500; Wilde's share as above). Blocked on the
+  paid-content lock, tested payments and seller payouts.
+  - Decide who pays card and transfer fees: check that the share covers them at every price.
+- [ ] **Book and art clubs** under Community: one "Clubs" feature with a type, with members,
+  invites, discussions and reviews.
+## Wilde AI (2026-12-08)
+
+The rule: a creative companion, not a ghostwriter. The one exception is three one-sentence
+options for the next line. Nothing from the AI can be inserted into a work.
+
+- [x] **The Muse:** directions, questions and a small exercise from the writer's idea.
+- [x] **The Spark** and the **Unblock Me** button: reads the end of the work (up to 8,000
+  characters, not stored) and offers eight kinds of help. Replaces "Insert into work".
+- [ ] **Try real replies before release.** The OpenAI key on the development machine is
+  rejected, so the new instructions have never been run on the model. Check that it does
+  not write passages, and that next lines come as three.
+- [ ] **Deploy the backend before the app:** the old server refuses a Spark request with no
+  note, and ignores the writing that is sent.
+- [ ] **Writing history** (start early: past versions cannot be recreated).
+- [ ] **The Reflector:** observations on the writer's work, no rewriting.
+- [ ] **Text originality checks**, then **art checks**. Report what was found; never claim
+  to certify originality. Third-party and paid per scan, so limit or charge for them.
+- [ ] Decide whether to cap Premium at a monthly number of prompts (300 suggested). Today it
+  is 30 an hour.
 
 ## Structural note
 

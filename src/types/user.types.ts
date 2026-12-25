@@ -35,6 +35,19 @@ export interface User {
   worksCount: number;
   totalSales: number;
   streakCount: number;
+  /**
+   * When this account ticked the consent box on the sign-up form, and which
+   * dated version of the Terms it was shown. Proof of consent has to outlive
+   * the click that gave it, or there is nothing to point at later.
+   *
+   * Absent on accounts created before the box existed — treat `undefined` as
+   * "not recorded", not as "refused".
+   *
+   * Both are world-readable like every other field here. That is acceptable:
+   * a consent timestamp says nothing a signup date does not already.
+   */
+  termsAcceptedAt?: string;
+  termsVersion?: string;
   createdAt: string;
   updatedAt: string;
 }

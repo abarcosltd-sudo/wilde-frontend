@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import { chevronBackOutline, lockClosedOutline } from 'ionicons/icons';
-import { useHistory } from 'react-router-dom';
+import { useHistory, Link } from 'react-router-dom';
 import { initiatePayment, PaymentProvider, TestOutcome } from '@/services/payment.service';
 import { useCheckoutStore } from '@/store/slices/checkoutStore';
 import { usePremium } from '@/features/premium/hooks/usePremium';
@@ -10,7 +10,7 @@ import IconButton from '@/components/ui/IconButton';
 import Button from '@/components/ui/Button';
 import { apiErrorMessage } from '@/utils/apiError';
 import { formatCurrency } from '@/utils';
-import { ROUTES } from '@/constants';
+import { ROUTES, legalRoute } from '@/constants';
 
 const METHODS: { value: PaymentProvider; label: string; detail: string }[] = [
   { value: 'paystack',    label: 'Paystack',     detail: 'Card or bank transfer' },
@@ -159,6 +159,22 @@ const CheckoutPage: React.FC = () => {
                     ? 'Test mode: you will not be charged.'
                     : `You'll finish on ${providerName}'s secure page. Wilde never sees your card details.`}
                 </p>
+                {/* Shown before payment, not after. A buyer is entitled to know
+                    that a written work cannot be returned once unlocked while
+                    they can still change their mind — telling them on the
+                    receipt would be too late to be worth anything. */}
+                {!isTest && (
+                  <p className="text-[12px] leading-snug text-wilde-muted text-center mt-2 text-pretty">
+                    {item.kind === 'premium'
+                      ? 'Premium does not renew automatically. Refundable within 14 days if unused — see the '
+                      : 'A work cannot be returned once unlocked, so this purchase is final except in the cases in the '}
+                    <Link to={legalRoute('refunds')}
+                      className="font-semibold text-brand underline underline-offset-2">
+                      Refund Policy
+                    </Link>
+                    .
+                  </p>
+                )}
               </>
             )}
           </div>

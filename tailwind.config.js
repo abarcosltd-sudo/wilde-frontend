@@ -56,10 +56,14 @@ module.exports = {
       fontFamily: {
         // Geist is the interface; Newsreader is the work itself (titles,
         // reading and writing surfaces), so content reads as content.
-        sans: ['Geist', 'system-ui', 'sans-serif'],
-        display: ['Newsreader', 'Georgia', 'serif'],
+        //
+        // "Variable" is the family name the self-hosted @fontsource packages
+        // register (see main.tsx). The bare names are kept after it so a
+        // browser that already has the static face installed still uses it.
+        sans: ['Geist Variable', 'Geist', 'system-ui', 'sans-serif'],
+        display: ['Newsreader Variable', 'Newsreader', 'Georgia', 'serif'],
         // Tailwind's `font-serif` is what the editors already use for prose.
-        serif: ['Newsreader', 'Georgia', 'serif'],
+        serif: ['Newsreader Variable', 'Newsreader', 'Georgia', 'serif'],
       },
       boxShadow: {
         // Light mode leans on shadow for depth. Dark mode can't — a shadow on a

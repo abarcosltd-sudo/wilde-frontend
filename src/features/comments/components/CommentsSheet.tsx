@@ -16,7 +16,7 @@ import PremiumBadge from '@/components/ui/PremiumBadge';
 import ErrorState from '@/components/ui/ErrorState';
 import { Skeleton, SkeletonScreen } from '@/components/ui/Skeleton';
 import { formatTimeShort } from '@/utils';
-import Swal from '@/utils/swal';
+import { useConfirm } from '@/hooks/useDialog';
 import { Work, WorkComment } from '@/types';
 
 const Row: React.FC<{
@@ -65,6 +65,7 @@ const CommentsSheet: React.FC = () => {
   const { pathname } = useLocation();
   const [text, setText] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const askConfirm = useConfirm();
   const isOpen = !!workId;
 
   // Shares the reader's cache key, so the work is usually already loaded.
@@ -96,16 +97,14 @@ const CommentsSheet: React.FC = () => {
   };
 
   const confirmDelete = async (comment: WorkComment) => {
-    const result = await Swal.fire({
-      icon: 'warning',
-      title: 'Delete this comment?',
-      text: "This can't be undone.",
-      showCancelButton: true,
-      confirmButtonText: 'Delete',
-      cancelButtonText: 'Keep it',
-      focusCancel: true,
+    const confirmed = await askConfirm({
+      header: 'Delete this comment?',
+      message: "This can't be undone.",
+      confirmText: 'Delete',
+      cancelText: 'Keep it',
+      destructive: true,
     });
-    if (result.isConfirmed) removeComment(comment.id);
+    if (confirmed) removeComment(comment.id);
   };
 
   return (
