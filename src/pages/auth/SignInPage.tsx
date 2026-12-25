@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
 import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import { logoGoogle } from 'ionicons/icons';
-import { useHistory } from 'react-router-dom';
+import { useHistory, Link } from 'react-router-dom';
 import { signIn, signInWithGoogle } from '@/firebase/auth.helpers';
-import { ROUTES } from '@/constants';
+import { ROUTES, legalRoute } from '@/constants';
 import Button from '@/components/ui/Button';
 import PasswordInput from '@/components/ui/PasswordInput';
 import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
-import Swal from '@/utils/swal';
 import { googleSignInError } from '@/utils/authErrors';
+import { useUiStore } from '@/store/slices/uiStore';
 
 const SignInPage: React.FC = () => {
   const history = useHistory();
+  const showToast = useUiStore(s => s.showToast);
   const [isGoogleBusy, setGoogleBusy] = useState(false);
 
   /**
@@ -32,7 +33,9 @@ const SignInPage: React.FC = () => {
       if (message) {
         // The code is what support needs; the person sees the plain-words message.
         console.error('Google sign-in failed:', (err as { code?: string })?.code, err);
-        Swal.fire({ icon: 'error', ...message });
+        // Title and detail are joined: a toast has one line, and the detail is
+        // the part that says what to do about it.
+        showToast(`${message.title}. ${message.text}`, 'danger');
       }
     } finally {
       setGoogleBusy(false);
@@ -46,22 +49,15 @@ const SignInPage: React.FC = () => {
     const password = (form.elements.namedItem('password') as HTMLInputElement).value;
     try {
       await signIn(email, password);
-      await Swal.fire({
-        icon: 'success',
-        title: 'Sign in successful',
-        text: 'Welcome to Wilde',
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      // Navigates immediately rather than waiting out a 1.5s modal: a toast
+      // does not block, and it rides along to Home.
+      showToast('Welcome to WILDE', 'success');
       history.replace(ROUTES.HOME);
     } catch (err: any) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Sign in failed',
-        text: err?.message || 'Invalid email or password.',
-      });
+      // Keeps the framing the modal's title used to carry. The detail is still
+      // Firebase's own wording — see the note in the reply about mapping it.
+      showToast(`Sign in failed. ${err?.message || 'Invalid email or password.'}`, 'danger');
     }
-    
   };
 
   return (
@@ -87,6 +83,22 @@ const SignInPage: React.FC = () => {
             <IonIcon icon={logoGoogle} aria-hidden="true" className="mr-2" />
             Continue with Google
           </Button>
+          {/* Google sign-in creates the account if none exists, so this button
+              is a sign-up route whatever the page is called. The sign-up form
+              has a consent box; this path cannot, because the account is made
+              inside Google's popup. Stating the terms directly beneath the
+              control that accepts them is the next best thing. */}
+          <p className="text-center text-xs leading-snug text-wilde-muted -mt-1">
+            {'By continuing you agree to the '}
+            <Link to={legalRoute('terms')} className="font-semibold text-brand underline underline-offset-2">
+              Terms
+            </Link>
+            {' and the '}
+            <Link to={legalRoute('privacy')} className="font-semibold text-brand underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
           <p className="text-center text-sm text-wilde-muted">
             {'Do not have an account? '}
             <button className="underline text-wilde-black"

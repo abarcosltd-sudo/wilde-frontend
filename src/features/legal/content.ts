@@ -1,0 +1,608 @@
+import { OPERATOR } from './operator';
+
+/**
+ * The legal documents, as data.
+ *
+ * Written against what the code actually does — Firebase for storage and
+ * sign-in, Paystack and Flutterwave for payment, OpenAI for Wilde AI, no
+ * analytics of any kind, Premium as a manual repurchase rather than a
+ * subscription. If one of those changes, the matching clause here changes
+ * with it. A policy that describes a system you no longer run is a liability,
+ * not a protection.
+ *
+ * These are a competent, honest starting point for a Nigerian digital
+ * marketplace, not a substitute for review by a Nigerian lawyer before you
+ * take money from the public at scale.
+ */
+
+export interface LegalBlock {
+  heading: string;
+  /** Rendered as paragraphs, in order. */
+  body?: string[];
+  /** Rendered as a bulleted list under the paragraphs. */
+  list?: string[];
+}
+
+export interface LegalDocument {
+  id: string;
+  title: string;
+  /** One line under the title, in plainer words than the document itself. */
+  summary: string;
+  blocks: LegalBlock[];
+}
+
+const CONTACT = `${OPERATOR.legalName} (trading as ${OPERATOR.tradingName}), ` +
+  `${OPERATOR.address.join(', ')}. Registration ${OPERATOR.registrationNumber}.`;
+
+/* ────────────────────────────── Terms ────────────────────────────── */
+
+const terms: LegalDocument = {
+  id: 'terms',
+  title: 'Terms of Service',
+  summary: 'The agreement between you and us when you use WILDE.',
+  blocks: [
+    {
+      heading: 'Who you are agreeing with',
+      body: [
+        `WILDE is operated by ${CONTACT}`,
+        'By creating an account or using WILDE you accept these Terms. If you do not accept them, ' +
+          'do not use the service.',
+      ],
+    },
+    {
+      heading: 'Who may use WILDE',
+      body: [
+        `You must be at least ${OPERATOR.minimumAge} years old to hold an account. If you are ` +
+          'under 18, you confirm that a parent or guardian has agreed to these Terms on your behalf.',
+        'You are responsible for everything done through your account. Keep your password to ' +
+          'yourself, and tell us promptly if you believe someone else has access to it.',
+        'One person, one account. Do not create an account under a false identity or impersonate ' +
+          'another person or organisation.',
+      ],
+    },
+    {
+      heading: 'Your work stays yours',
+      body: [
+        'You keep all rights in everything you write, draw, upload or post to WILDE. We claim no ' +
+          'ownership of it.',
+        'You grant us a non-exclusive, worldwide, royalty-free licence to store, reproduce and ' +
+          'display your content for the purpose of running the service — showing a published work ' +
+          'to readers, generating a cover thumbnail, listing a work in the Marketplace, and backing ' +
+          'the data up. This licence exists only so the app can function, lasts only as long as you ' +
+          'keep the content on WILDE, and does not let us sell your work or license it to anyone else.',
+        'You confirm that you own or have permission to use everything you upload, including cover ' +
+          'images, and that it does not infringe anyone else\'s rights.',
+      ],
+    },
+    {
+      heading: 'Buying and selling',
+      body: [
+        'Creatives may publish a work for free or set a price on it, and may list a service in the ' +
+          'Marketplace. When you set a price you are offering to sell to any user of the platform.',
+        'A sale is a contract between the buyer and the selling creative. WILDE provides the ' +
+          'platform, takes the payment and records the order; it is not the seller of the work and ' +
+          'is not party to that contract.',
+        'Prices are shown inclusive of any amount the seller has set. Payment is handled by Paystack ' +
+          'or Flutterwave — WILDE never receives or stores your card details.',
+        'Payouts of money earned from sales are not yet automated. Earnings are recorded against ' +
+          'your account and paid out by arrangement with us. We will tell you before this changes.',
+      ],
+    },
+    {
+      heading: 'Premium',
+      body: [
+        'Premium unlocks the features listed on the Premium page at the price shown there.',
+        'Premium does not renew automatically and we do not store your card for future charges. ' +
+          'When a period ends you simply stop having Premium until you choose to buy again. If you ' +
+          'buy again while time remains, the remaining time is added to the new period.',
+        'If your Premium lapses, nothing you have written is deleted, locked or made inaccessible. ' +
+          'Limits that apply to free accounts resume for new work.',
+      ],
+    },
+    {
+      heading: 'Wilde AI',
+      body: [
+        'Wilde AI suggests ideas and directions. It never writes into your work for you — the ' +
+          'writing is yours.',
+        'Suggestions are generated by a third-party language model and may be wrong, derivative or ' +
+          'unsuitable. You are responsible for what you choose to keep, and for making sure the ' +
+          'result is your own work and does not infringe anyone else\'s rights.',
+        'What AI suggestions mean for the ownership of the resulting text is not settled law in ' +
+          'many places, Nigeria included. If that matters to you commercially, take advice.',
+        'See the Privacy Policy for what is sent to the AI provider and what they do with it.',
+      ],
+    },
+    {
+      heading: 'Things you must not do',
+      body: [
+        'The Acceptable Use Policy sets out what is not allowed on WILDE. It forms part of these ' +
+          'Terms, and breaking it can cost you your account.',
+      ],
+    },
+    {
+      heading: 'Suspension and ending your account',
+      body: [
+        'We may hide content or suspend an account that breaks these Terms or the Acceptable Use ' +
+          'Policy. Where we reasonably can, we will tell you why.',
+        'You may stop using WILDE at any time. Deleting your account from inside the app is not ' +
+          `built yet — email ${OPERATOR.privacyEmail} and we will do it.`,
+        'If your account ends, works you have already sold stay available to the people who bought ' +
+          'them, and money already owed either way is still owed.',
+      ],
+    },
+    {
+      heading: 'What we promise, and what we do not',
+      body: [
+        'WILDE is provided as it is. We do not promise it will be uninterrupted, error-free, or ' +
+          'that it will keep every feature it has today.',
+        'We do not promise that a work will sell, that a listing will find clients, or that any ' +
+          'particular income will follow from using the platform.',
+        'Nothing here limits any right you have under Nigerian law that cannot be limited by ' +
+          'agreement — including your rights under the Federal Competition and Consumer Protection ' +
+          'Act 2018.',
+      ],
+    },
+    {
+      heading: 'Limits on our liability',
+      body: [
+        'To the extent the law allows, we are not liable for lost profits, lost opportunities, or ' +
+          'indirect or consequential losses arising from your use of WILDE.',
+        'Where we are liable, our total liability to you is limited to the greater of the amount ' +
+          'you paid us in the twelve months before the claim, or ₦50,000.',
+        'This does not limit liability for death or personal injury caused by negligence, for fraud, ' +
+          'or for anything else that cannot be limited by law.',
+      ],
+    },
+    {
+      heading: 'Changes to these Terms',
+      body: [
+        'We may update these Terms. If a change materially affects your rights we will give notice ' +
+          'in the app or by email before it takes effect. Continuing to use WILDE after that means ' +
+          'you accept the change.',
+      ],
+    },
+    {
+      heading: 'Law and disputes',
+      body: [
+        `These Terms are governed by the laws of ${OPERATOR.jurisdiction}, and disputes are subject ` +
+          `to ${OPERATOR.courts}.`,
+        `Before going to court, please write to ${OPERATOR.supportEmail} — most things are quicker ` +
+          'to fix directly.',
+      ],
+    },
+  ],
+};
+
+/* ───────────────────────────── Privacy ───────────────────────────── */
+
+const privacy: LegalDocument = {
+  id: 'privacy',
+  title: 'Privacy Policy',
+  summary: 'What personal data we hold, why, who sees it, and your rights over it.',
+  blocks: [
+    {
+      heading: 'Who is responsible for your data',
+      body: [
+        `${CONTACT}`,
+        `For anything in this policy, including a request to see or delete your data, write to ` +
+          `${OPERATOR.privacyEmail}.`,
+        'This policy is written to meet the Nigeria Data Protection Act 2023. If you are in a ' +
+          'country with its own rules, such as the UK or EU, the rights set out below are available ' +
+          'to you too.',
+      ],
+    },
+    {
+      heading: 'What we collect',
+      list: [
+        'Account details: your email address, display name, username, password (stored by Google ' +
+          'Firebase as a hash — we never see it), profile photo, bio and creative roles.',
+        'What you create: works, chapters, drafts, cover images, community posts, comments, ' +
+          'marketplace and job listings, and reviews you leave.',
+        'What you do: who you follow, what you like and repost, groups you join, jobs you apply to, ' +
+          'and your writing streak.',
+        'Transactions: your orders, what you bought, the amount, the provider used and whether it ' +
+          'succeeded. We never receive or store your card number.',
+        'Wilde AI: what you type into the AI, and the reply you got back.',
+        'Support: whatever you put in an email to us.',
+      ],
+    },
+    {
+      heading: 'What we deliberately do not collect',
+      body: [
+        'WILDE runs no analytics or tracking of any kind. There is no Google Analytics, no ' +
+          'advertising pixel, no third-party tracker, and no profiling of you for advertising. ' +
+          'Nothing follows you to other sites. This is why there is nothing here for you to opt out of.',
+        'Your email address is not copied onto your public profile, and the Hire button does not ' +
+          'share it: it records the request and notifies the other person with your name and subject.',
+        'We do not collect your location, your contacts, or anything from your device beyond what ' +
+          'the browser needs to display the app.',
+      ],
+    },
+    {
+      heading: 'Why we are allowed to hold it',
+      list: [
+        'To perform our contract with you: your account, your works, your orders, Premium.',
+        'Our legitimate interests: keeping the platform safe, preventing fraud and abuse, and ' +
+          'fixing faults.',
+        'Your consent: using Wilde AI, which sends your text to a third party, is your choice each ' +
+          'time you use it.',
+        'Legal obligation: keeping records of transactions for tax and accounting.',
+      ],
+    },
+    {
+      heading: 'Who else sees it',
+      body: ['We do not sell your data. It reaches these parties only to run the service:'],
+      list: [
+        'Google (Firebase) — hosts sign-in, the database and uploaded images. Data is stored on ' +
+          'Google infrastructure, which may be outside Nigeria.',
+        'Paystack or Flutterwave — receive your email address and the amount when you pay. ' +
+          'Flutterwave also receives your name. They handle card details; we never see them.',
+        'OpenAI — receives what you type into Wilde AI. When you use The Spark it also receives ' +
+          'the end of the work you are writing, up to 8,000 characters, which can include ' +
+          'unpublished writing. We keep your request and the reply, not that copy of your work. ' +
+          'OpenAI states it does not train its models on data sent this way, and may retain it for ' +
+          'up to 30 days to check for abuse.',
+        'Other users — see the "What others can see" page in Settings for exactly which fields are ' +
+          'public, which are visible to signed-in users, and which are private.',
+        'WILDE staff with admin access — can see orders, payments, notifications, streaks, ' +
+          'reminders and AI prompt history, and can hide content or suspend accounts.',
+      ],
+    },
+    {
+      heading: 'Data leaving Nigeria',
+      body: [
+        'Google and OpenAI process data outside Nigeria. We rely on their contractual data ' +
+          'protection commitments for those transfers, as the NDPA permits. If you would rather ' +
+          'your writing never left the country, do not use Wilde AI — the rest of the app still ' +
+          'uses Google hosting, which cannot currently be avoided.',
+      ],
+    },
+    {
+      heading: 'A limitation you should know about',
+      body: [
+        'Other people do not see your drafts in the app, and readers only see part of a paid work ' +
+          'until they buy it. Neither is yet protected at the level of the database, so a ' +
+          'technically skilled person could read them.',
+        'We are telling you this rather than implying a protection that is not there. Do not keep ' +
+          'anything in a draft that you would not be comfortable publishing. We intend to fix it.',
+      ],
+    },
+    {
+      heading: 'How long we keep it',
+      list: [
+        'Your account and what you created: until you ask us to delete it.',
+        'Orders and payment records: seven years, for tax and accounting.',
+        'AI prompt history: until you ask us to delete it.',
+        'Suspended accounts: retained while any dispute or investigation is open.',
+      ],
+    },
+    {
+      heading: 'Your rights',
+      body: [
+        'Under the NDPA you may ask us to show you the data we hold about you, correct it, delete ' +
+          'it, give you a copy to take elsewhere, or stop a particular use of it. You may also ' +
+          'withdraw consent where we relied on it.',
+        `Write to ${OPERATOR.privacyEmail}. We will respond within 30 days. There is no charge.`,
+        'Deleting your account and downloading your data from inside the app are not built yet. ' +
+          'Until they are, we do both by hand on request — the right is real even though the ' +
+          'button is missing.',
+        'If you are not satisfied, you can complain to the Nigeria Data Protection Commission.',
+      ],
+    },
+    {
+      heading: 'Security',
+      body: [
+        'Connections use HTTPS. Passwords are hashed by Firebase Authentication and are never ' +
+          'visible to us. Access to admin tools is restricted by role.',
+        'No system is perfectly secure. If a breach affects your data we will notify you and the ' +
+          'Nigeria Data Protection Commission as the NDPA requires.',
+      ],
+    },
+    {
+      heading: 'Children',
+      body: [
+        `WILDE is not for children under ${OPERATOR.minimumAge}. If we learn that we hold data on ` +
+          'a child under that age without a parent or guardian\'s consent, we delete it.',
+      ],
+    },
+    {
+      heading: 'Changes',
+      body: [
+        'If we change how we use your data in a way that affects you, we will tell you in the app ' +
+          'or by email before the change takes effect.',
+      ],
+    },
+  ],
+};
+
+/* ───────────────────────────── Cookies ───────────────────────────── */
+
+const cookies: LegalDocument = {
+  id: 'cookies',
+  title: 'Cookie Policy',
+  summary: 'What WILDE stores on your device. There is less of it than you are used to.',
+  blocks: [
+    {
+      heading: 'Why there is no cookie banner',
+      body: [
+        'WILDE uses no advertising cookies, no analytics cookies and no third-party trackers. ' +
+          'Everything stored on your device is needed to make the app work at all.',
+        'Nigerian and European rules both require consent for tracking, not for strictly necessary ' +
+          'storage. Since we do no tracking, there is nothing to ask you about, and we would rather ' +
+          'not interrupt you with a banner that has no honest purpose.',
+        'If that ever changes — if we add analytics, or any third party that can follow you — we ' +
+          'will ask first, and this page will say so before it happens.',
+      ],
+    },
+    {
+      heading: 'What is actually stored',
+      list: [
+        'Sign-in tokens (Firebase Authentication) — keep you signed in between visits. Removing ' +
+          'them signs you out. Stored in local storage and IndexedDB, not cookies.',
+        'Theme preference (wilde_theme) — whether you chose light, dark or automatic. Read before ' +
+          'the first paint so the app does not flash the wrong theme.',
+        'Offline cache (Firebase) — recently viewed data, so the app survives a dropped connection.',
+      ],
+    },
+    {
+      heading: 'Fonts and other embeds',
+      body: [
+        'The two typefaces WILDE uses, Geist and Newsreader, are served from our own servers. They ' +
+          'were previously loaded from Google Fonts, which meant your IP address reached Google ' +
+          'before you had any say in it. They no longer do.',
+        'There are no embedded videos, maps, social widgets, comment systems or chat widgets on ' +
+          'WILDE. Payment pages are hosted by Paystack or Flutterwave and are governed by their own ' +
+          'cookie policies — you only reach one when you choose to pay.',
+      ],
+    },
+    {
+      heading: 'Clearing it',
+      body: [
+        'Clearing site data in your browser settings removes all of the above. The app will ask ' +
+          'you to sign in again and forget your theme choice; nothing you have written is affected.',
+      ],
+    },
+  ],
+};
+
+/* ───────────────────────────── Refunds ───────────────────────────── */
+
+const refunds: LegalDocument = {
+  id: 'refunds',
+  title: 'Refund Policy',
+  summary: 'When you can get your money back, and when you cannot.',
+  blocks: [
+    {
+      heading: 'The short version',
+      body: [
+        'A written work you have unlocked cannot be returned, so it is not refundable once ' +
+          'delivered. Premium is refundable within 14 days if you have not used what it unlocks. ' +
+          'If something went wrong on our side or the platform\'s, you get your money back.',
+        'This policy does not take away your rights under the Federal Competition and Consumer ' +
+          'Protection Act 2018. Where that Act gives you more than this policy does, it wins.',
+      ],
+    },
+    {
+      heading: 'Buying a work',
+      body: [
+        'Before you buy, you can read a free preview of roughly half of any paid work. That preview ' +
+          'is there so you can judge it first.',
+        'Once you pay and the rest of the work is unlocked, it has been delivered in full and ' +
+          'cannot be returned — you cannot un-read it. For that reason purchases of written works ' +
+          'are final.',
+      ],
+    },
+    {
+      heading: 'When we will refund a work',
+      list: [
+        'You were charged more than once for the same work.',
+        'Payment succeeded but the work never unlocked, and we cannot unlock it for you.',
+        'The work was removed from the platform for copyright infringement after you bought it.',
+        'The work was not what its listing described in a material way — not simply that you ' +
+          'disliked it.',
+        'The purchase was made without your authorisation on a card you control.',
+      ],
+    },
+    {
+      heading: 'Premium',
+      body: [
+        'Premium is refundable in full within 14 days of purchase, provided you have not used the ' +
+          'features it unlocks — exporting a work, or writing past the free word limit.',
+        'After 14 days, or once you have used those features, the period is not refundable. ' +
+          'Premium does not renew automatically, so there is no accidental recurring charge to ' +
+          'undo: you are only ever charged when you choose to buy.',
+        'If you bought Premium twice by mistake, tell us and we will refund the duplicate rather ' +
+          'than stacking the time.',
+      ],
+    },
+    {
+      heading: 'Services hired through the Marketplace',
+      body: [
+        'A service listing is an agreement between you and the creative providing it. Terms, ' +
+          'revisions and refunds are between the two of you.',
+        'If you paid through WILDE and the service was never delivered, tell us. We can see the ' +
+          'order and will mediate; where the money is still with us, we can return it.',
+      ],
+    },
+    {
+      heading: 'How to ask',
+      body: [
+        `Email ${OPERATOR.supportEmail} with the order date, the title of what you bought and what ` +
+          'went wrong. Your Orders page has all of it.',
+        'We aim to answer within 5 working days and to decide within 14. Approved refunds go back ' +
+          'to the card or account you paid from, through Paystack or Flutterwave. Their processing ' +
+          'usually takes a further 5 to 10 working days, which is outside our control.',
+        'We do not keep a cut of an approved refund.',
+      ],
+    },
+    {
+      heading: 'If you are the seller',
+      body: [
+        'Where a refund is approved on a work you sold, the amount is reversed from your recorded ' +
+          'earnings. We will tell you why.',
+        'Repeated refunds against the same seller for misdescription or infringement are grounds ' +
+          'for removing listings or suspending the account.',
+      ],
+    },
+    {
+      heading: 'Chargebacks',
+      body: [
+        'Please talk to us before asking your bank to reverse a payment. A chargeback costs us a ' +
+          'fee whatever its outcome, takes months, and the seller loses the money in the meantime. ' +
+          'We would almost always rather just refund you.',
+      ],
+    },
+  ],
+};
+
+/* ─────────────────────────── Acceptable use ─────────────────────────── */
+
+const acceptableUse: LegalDocument = {
+  id: 'acceptable-use',
+  title: 'Acceptable Use',
+  summary: 'What is not allowed on WILDE, and what happens when someone does it.',
+  blocks: [
+    {
+      heading: 'The spirit of it',
+      body: [
+        'WILDE is for creative work — writing, art, and the business around them. Fiction can go to ' +
+          'dark places; that is what fiction is for. These rules are about conduct and harm, not ' +
+          'about taste, and we would rather host difficult work than flatten everything into the safe.',
+      ],
+    },
+    {
+      heading: 'Do not post',
+      list: [
+        'Anything that is not yours to post — other people\'s writing, art or photographs used ' +
+          'without permission, including cover images taken from the web.',
+        'Sexual content involving minors, in any form, drawn or written. This is reported, not ' +
+          'merely removed.',
+        'Content that harasses, threatens or incites violence against a real person or group.',
+        'Private information about someone else — address, phone number, workplace, identity ' +
+          'documents — without their consent.',
+        'Material that is unlawful under Nigerian law.',
+        'Malware, phishing, or links intended to deceive.',
+      ],
+    },
+    {
+      heading: 'Do not do',
+      list: [
+        'Write a review of a creative you have not bought from, or arrange reviews in exchange for ' +
+          'anything. Reviews are limited to completed purchases and we enforce it.',
+        'Create multiple accounts to inflate follows, likes, sales or reviews.',
+        'List a work or service you cannot or do not intend to deliver.',
+        'Take payment outside the platform to avoid its records, then dispute what happened.',
+        'Scrape the platform, or use automated tools to collect other users\' content or details.',
+        'Attempt to reach data you are not entitled to, or interfere with how the service runs.',
+        'Pass AI output off as a finished work when the listing implies otherwise. Using Wilde AI ' +
+          'for ideas is the point; selling a generated text as hand-written work is misrepresentation.',
+      ],
+    },
+    {
+      heading: 'Mature content',
+      body: [
+        'Adult themes in fiction are allowed. Label them honestly in the work\'s description so ' +
+          'readers can choose, and never involve minors.',
+      ],
+    },
+    {
+      heading: 'What happens if you break these rules',
+      body: [
+        'Depending on how serious it is, we may remove the content, hide a listing, limit the ' +
+          'account, or suspend it. Where we reasonably can, we will tell you what was removed and ' +
+          'why.',
+        `If you think we got it wrong, reply to the notice or email ${OPERATOR.supportEmail}. A ` +
+          'person will look at it again.',
+        'Serious or repeated breaches end the account. Money owed to you for completed sales is ' +
+          'still paid.',
+      ],
+    },
+    {
+      heading: 'Reporting something',
+      body: [
+        `Email ${OPERATOR.supportEmail} with a link to the content and what is wrong with it. For ` +
+          'copyright specifically, follow the Copyright and Takedown page — it needs particular ' +
+          'details to act on.',
+      ],
+    },
+  ],
+};
+
+/* ──────────────────────────── Copyright ──────────────────────────── */
+
+const copyright: LegalDocument = {
+  id: 'copyright',
+  title: 'Copyright & Takedown',
+  summary: 'How to report work of yours posted by someone else, and how to respond if you are accused.',
+  blocks: [
+    {
+      heading: 'Our position',
+      body: [
+        'WILDE hosts work uploaded by its users. We do not review it before it appears, and we do ' +
+          'not claim ownership of it.',
+        'If you own the rights to something posted here without your permission, tell us and we ' +
+          'will act. We take repeat infringement seriously enough to end accounts over it.',
+      ],
+    },
+    {
+      heading: 'Reporting an infringement',
+      body: [
+        `Email ${OPERATOR.copyrightEmail} with the subject "Copyright complaint". Please include ` +
+          'all of the following, or we may not be able to act:',
+      ],
+      list: [
+        'A link to the work on WILDE, specific enough for us to find it.',
+        'A description of your own work, and where it can be seen if it is published elsewhere.',
+        'Your name and contact details.',
+        'A statement that you believe in good faith that the use is not authorised by you, your ' +
+          'agent, or the law.',
+        'A statement that the information you have given is accurate, and that you are the rights ' +
+          'holder or authorised to act for them.',
+      ],
+    },
+    {
+      heading: 'What we do with it',
+      body: [
+        'We aim to review complaints within 5 working days. If the complaint is complete and ' +
+          'credible, we remove or hide the content and tell the person who posted it what was ' +
+          'removed and why.',
+        'If the work had been sold, buyers who paid for it are refunded — see the Refund Policy.',
+      ],
+    },
+    {
+      heading: 'If you are accused and you disagree',
+      body: [
+        `Reply to the notice, or email ${OPERATOR.copyrightEmail}, explaining why the work is ` +
+          'yours to post — that you created it, licensed it, or that the use is permitted, for ' +
+          'example as fair dealing for criticism or review under the Copyright Act 2022.',
+        'We will pass your response to the complainant. If the dispute stands, it is between the ' +
+          'two of you: we are not a court, and we will say so plainly rather than pretending to ' +
+          'judge the merits.',
+      ],
+    },
+    {
+      heading: 'Repeat infringement',
+      body: [
+        'Accounts that repeatedly post infringing work are suspended. Deliberate commercial ' +
+          'infringement — selling someone else\'s writing — ends the account on the first instance.',
+      ],
+    },
+    {
+      heading: 'Covers and images',
+      body: [
+        'Cover images are uploaded by users and are the uploader\'s responsibility. A picture found ' +
+          'through an image search is almost never free to use. If you do not have a licence, use ' +
+          'genuinely free sources with licences that permit commercial use, or make your own.',
+        'WILDE itself ships only its own logo. Its two typefaces, Geist and Newsreader, are used ' +
+          'under the SIL Open Font License and are served from our own servers.',
+      ],
+    },
+  ],
+};
+
+export const LEGAL_DOCUMENTS: LegalDocument[] = [
+  terms, privacy, cookies, refunds, acceptableUse, copyright,
+];
+
+export const findLegalDocument = (id: string): LegalDocument | undefined =>
+  LEGAL_DOCUMENTS.find(doc => doc.id === id);

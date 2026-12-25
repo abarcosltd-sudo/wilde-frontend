@@ -5,9 +5,9 @@ import {
   chevronBackOutline, globeOutline, peopleOutline, lockClosedOutline,
   shieldOutline, cloudOutline, alertCircleOutline,
 } from 'ionicons/icons';
-import { useHistory } from 'react-router-dom';
+import { useHistory, Link } from 'react-router-dom';
 import IconButton from '@/components/ui/IconButton';
-import { ROUTES } from '@/constants';
+import { ROUTES, legalRoute } from '@/constants';
 
 /**
  * A factual account of what this app stores and who can see it, written from
@@ -85,9 +85,21 @@ const PrivacyPage: React.FC = () => {
               <h1 className="text-[28px] font-bold tracking-tight leading-none">Privacy</h1>
             </div>
 
+            <p className="text-[15px] leading-snug text-wilde-muted mb-2">
+              What WILDE stores about you, and who can see it, in plain words. This describes how the
+              app works today.
+            </p>
+            {/* This page is the readable one, and it stays that way. The formal
+                policy covers lawful bases, retention periods and your rights
+                under the NDPA — things this page would be worse for carrying. */}
             <p className="text-[15px] leading-snug text-wilde-muted mb-6">
-              What WILDE stores about you, and who can see it. This describes how the app works
-              today. It is not a formal privacy policy or terms of service.
+              For the formal document — your legal rights over this data, how long we keep it and
+              who to complain to — read the{' '}
+              <Link to={legalRoute('privacy')}
+                className="font-semibold text-brand underline underline-offset-2">
+                Privacy Policy
+              </Link>
+              . The two say the same things; that one says them to a regulator.
             </p>
 
             {/* Said first, because it changes what the lists below mean for an
