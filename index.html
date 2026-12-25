@@ -6,9 +6,16 @@
   <meta name="theme-color" content="#F6F6F4" />
   <title>WILDE — Where Creatives Find Their Voice</title>
   <link rel="icon" type="image/png" href="/wilde_logo2.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet" />
+  <!--
+    Geist and Newsreader are bundled and served from this origin, not fetched
+    from fonts.googleapis.com. A remote font request hands every visitor's IP
+    address to a third party before the page has asked them anything, which is
+    the sort of transfer that needs a lawful basis and, in practice, a consent
+    banner. Self-hosting removes the transfer, so there is nothing to consent
+    to — and the app no longer blocks its first paint on someone else's CDN.
+    Both faces are SIL Open Font License; see the Copyright page.
+    The @font-face rules come in via src/main.tsx.
+  -->
   <script>
     // Runs before the first paint. React sets this too, but not until the
     // bundle has parsed — without this, opening the app at night flashes the
