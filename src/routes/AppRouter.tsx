@@ -5,7 +5,8 @@ import { Route, Redirect } from 'react-router-dom';
 import { ROUTES } from '@/constants';
 import AuthGuard from './AuthGuard';
 import GuestGuard from './GuestGuard';
-import adminRoutes from './AdminRoutes';
+import AdminLayout from './AdminLayout';
+import { AdminGuard } from './AdminGuard';
 import MainLayout from '@/components/layout/MainLayout';
 import CommandPalette from '@/components/ui/CommandPalette';
 import RouteErrorBoundary from './RouteErrorBoundary';
@@ -49,6 +50,8 @@ import SettingsPage from '@/pages/settings/SettingsPage';
 import HelpPage from '@/pages/settings/HelpPage';
 import PremiumPage from '@/pages/settings/PremiumPage';
 import PrivacyPage from '@/pages/settings/PrivacyPage';
+import LegalIndexPage from '@/pages/legal/LegalIndexPage';
+import LegalDocPage from '@/pages/legal/LegalDocPage';
 
 const AppRouter: React.FC = () => (
   <IonReactRouter>
@@ -64,6 +67,13 @@ const AppRouter: React.FC = () => (
         <GuestGuard path={ROUTES.SIGN_IN}         component={SignInPage} />
         <GuestGuard path={ROUTES.SIGN_UP}         component={SignUpPage} />
         <GuestGuard path={ROUTES.FORGOT_PASSWORD} component={ForgotPasswordPage} />
+        {/* Ungated on purpose. Terms and the Privacy Policy are linked from the
+            sign-up form, so they must open without an account; a policy you
+            have to register to read is not a policy. Listed above the
+            catch-all redirect, and `exact` on the index so /legal/terms still
+            reaches the document route. */}
+        <Route exact path={ROUTES.LEGAL}     component={LegalIndexPage} />
+        <Route exact path={ROUTES.LEGAL_DOC} component={LegalDocPage} />
         <AuthGuard path="/app">
           <MainLayout>
             <IonRouterOutlet>
@@ -91,8 +101,16 @@ const AppRouter: React.FC = () => (
         </AuthGuard>
         {/* Staff-only. Outside `/app` because these screens bring their own
             chrome and their own gate; AdminGuard handles the signed-out and
-            insufficient-role cases. Must stay above the catch-all below. */}
-        {adminRoutes}
+            insufficient-role cases. Must stay above the catch-all below.
+
+            One route for the whole area: AdminLayout is a single page holding
+            the sidebar, and the sections swap inside it. Six sibling routes
+            here meant every nav click mounted a fresh page. */}
+        <Route path={ROUTES.ADMIN}>
+          <AdminGuard>
+            <AdminLayout />
+          </AdminGuard>
+        </Route>
         <Redirect to={ROUTES.SPLASH} />
       </IonRouterOutlet>
     </RouteErrorBoundary>
