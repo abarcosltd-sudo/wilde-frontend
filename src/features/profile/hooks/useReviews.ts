@@ -36,9 +36,13 @@ export const useReviews = (creatorId: string) => {
   const { mutate: submitReview, isPending: isSubmitting } = useMutation({
     mutationFn: async ({ rating, comment }: { rating: number; comment: string }) => {
       if (!user || !eligibleOrder) return;
+      // Written at the order's own id, not an auto-id. That is what lets
+      // firestore.rules prove the purchase with a single `get()` instead of
+      // taking the client's word for it — see the Reviews block there. It also
+      // makes a duplicate review of one order impossible by construction.
       await createDocument(Collections.REVIEWS, {
         creatorId, reviewerId: user.uid, orderId: eligibleOrder.id, rating, comment,
-      });
+      }, eligibleOrder.id);
     },
 
     // Show the review — and its effect on the average — the moment it's

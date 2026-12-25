@@ -370,15 +370,48 @@ service cloud.firestore {
 
     match /Reviews/{reviewId} {
       allow read: if true;
+
       /**
-       * Buyer eligibility is enforced in the client (`useReviews` only shows the
-       * form to someone holding a completed Order). Re-checking it here would
-       * need a query, which rules cannot do — it would take a denormalised
-       * `Orders/{buyerId}_{sellerId}` document to `get()`. Left as-is,
-       * consistent with the Orders note above.
+       * Buyer eligibility, enforced here rather than only in the client.
+       *
+       * The trick is the document id: a review is written at the id of the
+       * Order it is about. That turns "has this person bought from this
+       * creative?" into a `get()` at a path the rule already knows, which
+       * rules can do — the query it would otherwise need, they cannot. No
+       * denormalised `Orders/{buyerId}_{sellerId}` document is required after
+       * all.
+       *
+       * It also makes one-review-per-purchase structural: a second review of
+       * the same order collides with the first id, so the rule does not have
+       * to count anything. `useReviews` still hides the form from people who
+       * have already reviewed; this is what stops someone who skips the UI.
+       *
+       * `exists()` first because `get()` on a missing document returns null,
+       * and reading `.data` off null raises an evaluation error.
        */
-      allow create: if isAuth() && request.auth.uid == request.resource.data.reviewerId;
-      allow update, delete: if isAuth() && request.auth.uid == resource.data.reviewerId;
+      function ordersPurchase(orderId, creatorId) {
+        return exists(/databases/$(database)/documents/Orders/$(orderId))
+          && get(/databases/$(database)/documents/Orders/$(orderId)).data.buyerId == request.auth.uid
+          && get(/databases/$(database)/documents/Orders/$(orderId)).data.sellerId == creatorId
+          && get(/databases/$(database)/documents/Orders/$(orderId)).data.status == 'completed';
+      }
+
+      allow create: if isAuth()
+        && request.auth.uid == request.resource.data.reviewerId
+        && reviewId == request.resource.data.orderId
+        && ordersPurchase(reviewId, request.resource.data.creatorId);
+
+      /**
+       * Editing may not move a review to another creative or another order —
+       * that would launder a genuine purchase into a review of someone the
+       * reviewer never bought from.
+       */
+      allow update: if isAuth()
+        && request.auth.uid == resource.data.reviewerId
+        && request.resource.data.creatorId == resource.data.creatorId
+        && request.resource.data.orderId == resource.data.orderId
+        && request.resource.data.reviewerId == resource.data.reviewerId;
+      allow delete: if isAuth() && request.auth.uid == resource.data.reviewerId;
       allow update, delete: if canModerate();
     }
 
