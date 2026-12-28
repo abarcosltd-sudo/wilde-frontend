@@ -32,6 +32,7 @@ import OnboardingPage from '@/pages/onboarding/OnboardingPage';
 import SignInPage from '@/pages/auth/SignInPage';
 import SignUpPage from '@/pages/auth/SignUpPage';
 import ForgotPasswordPage from '@/pages/auth/ForgotPasswordPage';
+import FinishSignInPage from '@/pages/auth/FinishSignInPage';
 import HomePage from '@/pages/main/HomePage';
 import ExplorePage from '@/pages/main/ExplorePage';
 import WritingStudioPage from '@/pages/writing/WritingStudioPage';
@@ -67,6 +68,10 @@ const AppRouter: React.FC = () => (
         <GuestGuard path={ROUTES.SIGN_IN}         component={SignInPage} />
         <GuestGuard path={ROUTES.SIGN_UP}         component={SignUpPage} />
         <GuestGuard path={ROUTES.FORGOT_PASSWORD} component={ForgotPasswordPage} />
+        {/* Not behind GuestGuard. Completing a sign-in link is the moment
+            between signed out and signed in, and GuestGuard would bounce the
+            page away the instant Firebase restored the session. */}
+        <Route exact path={ROUTES.FINISH_SIGN_IN} component={FinishSignInPage} />
         {/* Ungated on purpose. Terms and the Privacy Policy are linked from the
             sign-up form, so they must open without an account; a policy you
             have to register to read is not a policy. Listed above the
