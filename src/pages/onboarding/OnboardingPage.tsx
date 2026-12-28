@@ -3,10 +3,10 @@ import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import { brushOutline, pencilOutline, ticketOutline, bookOutline, cashOutline, earthOutline } from 'ionicons/icons';
 import { useHistory, Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/slices/authStore';
-import { updateDocument, createDocument } from '@/firebase/firestore.helpers';
+import { updateDocument, createDocument, getDocument } from '@/firebase/firestore.helpers';
 import { CREATIVE_ROLES, ROUTES, legalRoute } from '@/constants';
 import { Collections } from '@/firebase/firestore.helpers';
-import { CreativeRole } from '@/types';
+import { CreativeRole, User } from '@/types';
 import Button from '@/components/ui/Button';
 import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
 import { LEGAL_LAST_UPDATED, OPERATOR } from '@/features/legal/operator';
@@ -43,7 +43,7 @@ const OnboardingPage: React.FC = () => {
   const [selectedRoles, setSelectedRoles] = useState<CreativeRole[]>([]);
   const [loading, setLoading] = useState(false);
   const [notInvited, setNotInvited] = useState(false);
-  const { user, firebaseUser } = useAuthStore();
+  const { user, firebaseUser, setUser } = useAuthStore();
   const showToast = useUiStore(s => s.showToast);
   const history = useHistory();
   const isIdentityStep = slide === SLIDES.length;
@@ -79,7 +79,13 @@ const OnboardingPage: React.FC = () => {
            */
           username: username.trim().toLowerCase()
             || generateUsername(displayName || firebaseUser.displayName, firebaseUser.uid),
-          photoURL: firebaseUser.photoURL || undefined,
+          /**
+           * Omitted entirely when absent rather than set to undefined, which
+           * Firestore rejects outright ("Unsupported field value: undefined").
+           * An account made by a sign-in link has no photo, so this is the
+           * normal case here, not the edge case.
+           */
+          ...(firebaseUser.photoURL ? { photoURL: firebaseUser.photoURL } : {}),
           roles: selectedRoles,
           isPremium: false,
           followersCount: 0, followingCount: 0, worksCount: 0, totalSales: 0, streakCount: 0,
@@ -87,6 +93,20 @@ const OnboardingPage: React.FC = () => {
           termsAcceptedAt: new Date().toISOString(),
           termsVersion: LEGAL_LAST_UPDATED,
         }, firebaseUser.uid);
+
+        /**
+         * The store has to be told, because nothing else will tell it. The
+         * profile is read once, inside the onAuthStateChanged callback in
+         * useAuth, and that fired before this profile existed. The auth state
+         * itself has not changed, so the listener will not run again.
+         *
+         * Without this the guards still see a session with no profile and send
+         * them straight back here — a loop that only a manual page refresh
+         * breaks. It is read back rather than assembled from the values above
+         * so that it matches what useAuth would have loaded.
+         */
+        const profile = await getDocument<User>(Collections.USERS, firebaseUser.uid);
+        if (profile) setUser({ ...profile, uid: firebaseUser.uid });
       } else {
         return;
       }

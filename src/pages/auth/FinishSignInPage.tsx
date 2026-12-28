@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { IonPage, IonContent, IonSpinner } from '@ionic/react';
 import { useHistory } from 'react-router-dom';
 
@@ -6,6 +6,7 @@ import {
   isEmailSignInLink,
   pendingSignInEmail,
   completeSignInFromLink,
+  currentUser,
 } from '@/firebase/auth.helpers';
 import { ROUTES } from '@/constants';
 import Button from '@/components/ui/Button';
@@ -51,13 +52,31 @@ const FinishSignInPage: React.FC = () => {
       history.replace(ROUTES.SPLASH);
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
+      /**
+       * A sign-in link is single use, so a second attempt on the same URL
+       * always fails — even though the first one worked. That happens on a
+       * refresh of this page, and in development on every load, because
+       * StrictMode runs effects twice. Reporting a failure to someone who is
+       * now signed in would be both wrong and alarming, so the session is
+       * what decides, not the second attempt's error.
+       */
+      if (currentUser()) {
+        history.replace(ROUTES.SPLASH);
+        return;
+      }
       console.error('Sign-in link failed:', code, err);
       setProblem(
         code === 'auth/invalid-email'
           ? 'That address does not match the one this link was sent to.'
           : code === 'auth/expired-action-code'
             ? 'This link has expired. Ask for a new one and it will work.'
-            : code === 'auth/invalid-action-code'
+            /**
+             * `email-already-in-use` turns up when a spent link is opened a
+             * second time: the account it created already exists, so Firebase
+             * reports the collision rather than a bad code. Same situation for
+             * the person, so it gets the same words.
+             */
+            : code === 'auth/invalid-action-code' || code === 'auth/email-already-in-use'
               ? 'This link has already been used, or is no longer valid. '
                 + 'Ask for a new one.'
               : 'We could not finish signing you in with this link.',
@@ -66,7 +85,15 @@ const FinishSignInPage: React.FC = () => {
     }
   };
 
+  // Guards the one-time code against a second redemption attempt. StrictMode
+  // runs this effect twice in development, and the second run would otherwise
+  // spend a code the first run already used.
+  const started = useRef(false);
+
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+
     if (!isEmailSignInLink(window.location.href)) {
       setProblem('This is not a sign-in link, or it is no longer valid.');
       setPhase('failed');

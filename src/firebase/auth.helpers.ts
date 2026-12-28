@@ -92,6 +92,9 @@ export const sendSignInLink = async (email: string) => {
 /** Whether this URL is a sign-in link Firebase will accept. */
 export const isEmailSignInLink = (url: string) => isSignInWithEmailLink(auth, url);
 
+/** Who is signed in right now, without waiting on the auth listener. */
+export const currentUser = () => auth.currentUser;
+
 /** The address `sendSignInLink` stored, if this is the same browser. */
 export const pendingSignInEmail = () => {
   try {

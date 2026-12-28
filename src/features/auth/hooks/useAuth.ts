@@ -24,7 +24,11 @@ export const useAuth = () => {
                 // Never derived from the email address: the Users document is
                 // world-readable, so email stays in Firebase Auth only.
                 username:    generateUsername(fbUser.displayName, fbUser.uid),
-                photoURL:    fbUser.photoURL || undefined,
+                // Omitted when absent: Firestore rejects an undefined value
+                // outright. Google accounts nearly always carry a photo, which
+                // is why this never bit here — a provider without one would
+                // have failed the whole write.
+                ...(fbUser.photoURL ? { photoURL: fbUser.photoURL } : {}),
                 roles: [], isPremium: false,
                 followersCount: 0, followingCount: 0, worksCount: 0, totalSales: 0, streakCount: 0,
               }, fbUser.uid);
