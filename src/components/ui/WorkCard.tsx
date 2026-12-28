@@ -11,6 +11,7 @@ import { FORMATS } from '@/utils/formats';
 import { workRoute } from '@/utils/workFlow';
 import Avatar from './Avatar';
 import { Skeleton } from './Skeleton';
+import CrossfadeIcon from './CrossfadeIcon';
 
 interface WorkCardProps {
   work: Work;
@@ -109,7 +110,7 @@ const WorkCard: React.FC<WorkCardProps> = ({ work, onClick, size = 'default' }) 
             aria-label={`${isLiked ? 'Unlike' : 'Like'} ${work.title}`}
             className={'flex items-center gap-1 transition-colors ' +
               (isLiked ? 'text-fmt-artwork' : 'active:text-wilde-black')}>
-            <IonIcon icon={isLiked ? heart : heartOutline} aria-hidden="true" />
+            <CrossfadeIcon activeIcon={heart} idleIcon={heartOutline} active={isLiked} />
             {formatCount(work.likeCount ?? 0)}
           </button>
           <span className="flex items-center gap-1">

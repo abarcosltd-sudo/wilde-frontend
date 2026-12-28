@@ -59,6 +59,13 @@ export const ROUTES = {
    * exists. They also need stable addresses that can be pasted into an app
    * store listing or a payment provider's onboarding form.
    */
+  /**
+   * Where a passwordless sign-in link lands. Outside both guards: the person
+   * arriving here is mid-sign-in, so neither "signed in" nor "signed out"
+   * describes them yet. Kept in step with FINISH_SIGN_IN_PATH in
+   * firebase/auth.helpers, which builds the link and cannot import this.
+   */
+  FINISH_SIGN_IN: '/auth/finish',
   LEGAL:          '/legal',
   LEGAL_DOC:      '/legal/:docId',
   /**

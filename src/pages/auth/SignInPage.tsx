@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { IonPage, IonContent, IonIcon } from '@ionic/react';
-import { logoGoogle } from 'ionicons/icons';
+import { logoGoogle, mailOutline } from 'ionicons/icons';
 import { useHistory, Link } from 'react-router-dom';
-import { signIn, signInWithGoogle } from '@/firebase/auth.helpers';
+import { signIn, signInWithGoogle, sendSignInLink } from '@/firebase/auth.helpers';
 import { ROUTES, legalRoute } from '@/constants';
 import Button from '@/components/ui/Button';
 import PasswordInput from '@/components/ui/PasswordInput';
@@ -14,6 +14,7 @@ const SignInPage: React.FC = () => {
   const history = useHistory();
   const showToast = useUiStore(s => s.showToast);
   const [isGoogleBusy, setGoogleBusy] = useState(false);
+  const [isLinkBusy, setLinkBusy] = useState(false);
 
   /**
    * `signInWithPopup` has to start synchronously inside the tap, or browsers
@@ -39,6 +40,44 @@ const SignInPage: React.FC = () => {
       }
     } finally {
       setGoogleBusy(false);
+    }
+  };
+
+  /**
+   * Sends a passwordless sign-in link to whatever is in the email field.
+   *
+   * The confirmation is deliberately the same whether or not the address was
+   * invited, and whether or not it has an account. Firebase will mail a working
+   * link to any address, so a different message for an invited one would let
+   * anyone check who is in the Wilde 100 by typing addresses. The allowlist is
+   * enforced in firestore.rules.
+   */
+  const handleEmailLink = async () => {
+    const field = document.getElementById('email') as HTMLInputElement | null;
+    const email = field?.value.trim() ?? '';
+    if (!email) {
+      showToast('Enter your email address first, then ask for the link.', 'warning');
+      field?.focus();
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      await sendSignInLink(email);
+      showToast(
+        `If that address can sign in, a link is on its way to ${email}. `
+        + 'Open it on this device if you can.', 'success',
+      );
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      console.error('Sign-in link request failed:', code, err);
+      showToast(
+        code === 'auth/invalid-email'
+          ? 'That does not look like an email address.'
+          : 'We could not send a sign-in link just now. Please try again.',
+        'danger',
+      );
+    } finally {
+      setLinkBusy(false);
     }
   };
 
@@ -82,6 +121,18 @@ const SignInPage: React.FC = () => {
           <Button variant="outline" expand="block" onClick={handleGoogle} isLoading={isGoogleBusy}>
             <IonIcon icon={logoGoogle} aria-hidden="true" className="mr-2" />
             Continue with Google
+          </Button>
+          {/*
+            Reads the email already typed above rather than asking for it twice.
+            Deliberately says nothing about whether the address is on the list:
+            Firebase sends a link to any address, and telling an untrusted
+            caller which ones are invited would turn this into a way to
+            enumerate the cohort. The gate is in firestore.rules, where a
+            visitor cannot reach it.
+          */}
+          <Button variant="outline" expand="block" onClick={handleEmailLink} isLoading={isLinkBusy}>
+            <IonIcon icon={mailOutline} aria-hidden="true" className="mr-2" />
+            Email me a sign-in link
           </Button>
           {/* Google sign-in creates the account if none exists, so this button
               is a sign-up route whatever the page is called. The sign-up form

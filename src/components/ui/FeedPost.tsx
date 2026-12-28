@@ -13,6 +13,7 @@ import { useAuthStore } from '@/store/slices/authStore';
 import CommentButton from '@/features/comments/components/CommentButton';
 import { ROUTES } from '@/constants';
 import Avatar from './Avatar';
+import CrossfadeIcon from './CrossfadeIcon';
 import PremiumBadge from '@/components/ui/PremiumBadge';
 import FormatTag from './FormatTag';
 import RepostButton from './RepostButton';
@@ -163,7 +164,8 @@ const FeedPost: React.FC<{ work: Work }> = ({ work }) => {
           aria-label={`${isLiked ? 'Unlike' : 'Like'} ${work.title}. ${work.likeCount ?? 0} likes so far.`}
           className={'flex items-center gap-1.5 transition-colors ' +
             (isLiked ? 'text-fmt-artwork' : 'active:text-wilde-black')}>
-          <IonIcon icon={isLiked ? heart : heartOutline} aria-hidden="true" className="text-xl" />
+          <CrossfadeIcon
+            activeIcon={heart} idleIcon={heartOutline} active={isLiked} className="text-xl" />
           {formatCount(work.likeCount ?? 0)}
         </button>
         <RepostButton work={work} />
