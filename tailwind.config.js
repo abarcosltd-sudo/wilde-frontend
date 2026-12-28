@@ -93,6 +93,27 @@ module.exports = {
           '0%, 100%': { opacity: '1',   transform: 'scale(1)' },
           '50%':      { opacity: '0.5', transform: 'scale(1.02)' },
         },
+        /**
+         * Fires once when an action lands, not while a finger is down — the
+         * press state already covers the latter. Overshoots and settles rather
+         * than easing straight back, which is what makes it read as "done"
+         * instead of "loading".
+         */
+        'confirm-pulse': {
+          '0%':   { transform: 'scale(1)' },
+          '35%':  { transform: 'scale(1.3)' },
+          '65%':  { transform: 'scale(0.94)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        /**
+         * Wipes content in behind a soft-edged mask. The mask is twice the
+         * element's height and slides across it, so the gradient's blurred
+         * edge does the reveal rather than a hard line.
+         */
+        'mask-reveal': {
+          '0%':   { '-webkit-mask-position': '0% 200%', 'mask-position': '0% 200%' },
+          '100%': { '-webkit-mask-position': '0% 0%',   'mask-position': '0% 0%' },
+        },
       },
       animation: {
         shimmer: 'shimmer 1.6s infinite',
@@ -102,6 +123,10 @@ module.exports = {
         // flashes a progress bar on screen.
         'fade-in-delayed': 'fade-in 200ms ease-out 300ms both',
         'drop-pulse': 'drop-pulse 1.5s ease-in-out infinite',
+        // Short enough that a double-tap is never swallowed by the previous
+        // pulse still running.
+        'confirm-pulse': 'confirm-pulse 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both',
+        'mask-reveal': 'mask-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both',
       },
       transitionDuration: {
         // One number for every colour/elevation change in the app, so a card,

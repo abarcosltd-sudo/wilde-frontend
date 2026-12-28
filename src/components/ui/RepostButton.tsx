@@ -1,6 +1,6 @@
 import React from 'react';
-import { IonIcon } from '@ionic/react';
-import { repeatOutline } from 'ionicons/icons';
+import { repeat, repeatOutline } from 'ionicons/icons';
+import CrossfadeIcon from './CrossfadeIcon';
 import { useMyReposts, useToggleRepost } from '@/hooks/useReposts';
 import { useAuthStore } from '@/store/slices/authStore';
 import { Work } from '@/types';
@@ -20,7 +20,10 @@ const RepostButton: React.FC<{ work: Work; iconClass?: string }> = ({ work, icon
       aria-label={`${isReposted ? 'Remove repost of' : 'Repost'} ${work.title}`}
       className={'flex items-center transition-colors ' +
         (isReposted ? 'text-brand' : 'active:text-wilde-black')}>
-      <IonIcon icon={repeatOutline} aria-hidden="true" className={iconClass} />
+      {/* Previously the outline glyph in both states, so the only signal that
+          a repost had landed was a colour change. */}
+      <CrossfadeIcon
+        activeIcon={repeat} idleIcon={repeatOutline} active={isReposted} className={iconClass} />
     </button>
   );
 };

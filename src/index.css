@@ -147,6 +147,38 @@ body {
 }
 
 /**
+ * Soft-edged wipe used by <MaskReveal>. Tailwind has no mask utilities, so the
+ * mask itself lives here and the config only animates its position.
+ *
+ * The gradient is 200% tall with the transparent half on top, so at
+ * `0% 200%` the element is fully masked out and at `0% 0%` fully visible. The
+ * blurred midpoint is what makes it a reveal rather than a blind coming down.
+ */
+.mask-reveal-wipe {
+  -webkit-mask-image: linear-gradient(to bottom,
+    transparent 0%, rgba(0, 0, 0, 0.4) 25%, rgb(0, 0, 0) 50%);
+  mask-image: linear-gradient(to bottom,
+    transparent 0%, rgba(0, 0, 0, 0.4) 25%, rgb(0, 0, 0) 50%);
+  -webkit-mask-size: 100% 200%;
+  mask-size: 100% 200%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/**
+ * Reduced motion drops the animation but must also drop the mask, or the
+ * element would keep the gradient at its starting position and stay invisible
+ * for good. Failing open matters more here than the effect does.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .mask-reveal-wipe {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: none;
+  }
+}
+
+/**
  * Ionic primitives don't take Tailwind classes, so their surfaces are set here.
  *
  * Light mode carries depth in the shadows; dark mode drops them — a shadow on a

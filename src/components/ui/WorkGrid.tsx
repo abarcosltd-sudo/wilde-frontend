@@ -1,6 +1,7 @@
 import React from 'react';
 import { Work } from '@/types';
 import WorkCard from './WorkCard';
+import MaskReveal from './MaskReveal';
 
 /**
  * The one place that decides how a list of works is laid out.
@@ -24,6 +25,18 @@ interface Props {
 
 const GRID_CLASS = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4';
 
+/** Gap between one card's reveal and the next. */
+const STAGGER_MS = 45;
+/**
+ * Caps the cascade. Past roughly this many cards the stagger stops adding
+ * anything — the later ones are below the fold on any screen — and without a
+ * cap a long results page would leave its last card waiting seconds for a
+ * decoration nobody is looking at.
+ */
+const MAX_STAGGERED = 8;
+
+const revealDelay = (index: number) => Math.min(index, MAX_STAGGERED) * STAGGER_MS;
+
 const WorkGrid: React.FC<Props> = ({ works, bento, className = '' }) => {
   if (works.length === 0) return null;
 
@@ -31,8 +44,12 @@ const WorkGrid: React.FC<Props> = ({ works, bento, className = '' }) => {
   // just a big card, so it falls back to the plain grid.
   if (!bento || works.length < 3) {
     return (
-      <div className={`${GRID_CLASS} animate-fade-in ${className}`}>
-        {works.map(work => <WorkCard key={work.id} work={work} />)}
+      <div className={`${GRID_CLASS} ${className}`}>
+        {works.map((work, i) => (
+          <MaskReveal key={work.id} delayMs={revealDelay(i)}>
+            <WorkCard work={work} />
+          </MaskReveal>
+        ))}
       </div>
     );
   }
@@ -40,13 +57,21 @@ const WorkGrid: React.FC<Props> = ({ works, bento, className = '' }) => {
   const [lead, ...rest] = works;
 
   return (
-    <div className={`${GRID_CLASS} animate-fade-in ${className}`}>
+    <div className={`${GRID_CLASS} ${className}`}>
       {/* Spans the full row at every breakpoint, so the bento reads the same
-          on a phone as on a desktop instead of only working at one width. */}
-      <div className="col-span-2 sm:col-span-3 lg:col-span-4">
+          on a phone as on a desktop instead of only working at one width.
+          MaskReveal carries the span itself rather than nesting inside it:
+          a second wrapper would become the grid item and the span would be
+          applied to a div that no longer touches the grid. */}
+      <MaskReveal className="col-span-2 sm:col-span-3 lg:col-span-4">
         <WorkCard work={lead} size="feature" />
-      </div>
-      {rest.map(work => <WorkCard key={work.id} work={work} />)}
+      </MaskReveal>
+      {rest.map((work, i) => (
+        // Offset by one: the lead tile already took the first slot.
+        <MaskReveal key={work.id} delayMs={revealDelay(i + 1)}>
+          <WorkCard work={work} />
+        </MaskReveal>
+      ))}
     </div>
   );
 };
