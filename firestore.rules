@@ -20,6 +20,54 @@ service cloud.firestore {
      * present raises an evaluation error and denies the request outright.
      */
     function role()        { return isAuth() ? request.auth.token.get('role', '') : ''; }
+
+    /**
+     * Closed-beta gate for the Wilde 100.
+     *
+     * Firebase has no allowlist of its own: `sendSignInLinkToEmail` mails a
+     * working link to any address it is given and creates the account when the
+     * link is used, so a check in the client would be decoration — anyone could
+     * skip it from a console. The gate has to be here, where the client cannot
+     * reach it, and it gates the *profile*: an uninvited person may end up
+     * holding an account, but without a Users document the app has nobody to
+     * show and every other rule below denies them.
+     *
+     * `email_verified` is required because the email claim alone proves
+     * nothing. Someone could register with a password against an invited
+     * person's address they do not own; Firebase's own guidance is not to trust
+     * the address without the flag. An email-link sign-in should satisfy it,
+     * since Firebase only completes the flow for the address the link was sent
+     * to — but that was inferred from the flow, not read in a doc, so confirm it
+     * on the first real sign-in. If it turns out false the gate denies everyone
+     * rather than admitting anyone, which is the direction to fail in.
+     *
+     * Addresses are lowercased on both sides: `Ada@x.com` and `ada@x.com` are
+     * one mailbox, and a seeding script that forgot to normalise would
+     * otherwise lock someone out for a capital letter.
+     */
+    function invited() {
+      return isAuth()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') != ''
+        && exists(/databases/$(database)/documents/Invites/$(request.auth.token.email.lower()));
+    }
+
+    /**
+     * Whether anyone may still create a profile, or only invitees.
+     *
+     * Open unless `Config/access` says otherwise, so deploying these rules
+     * changes nothing on its own — public sign-up keeps working until the 100
+     * are seeded and someone sets `openSignup: false`. Closing it the other way
+     * round (shut by default) would have taken the sign-up form down the moment
+     * the rules landed, before a single invite existed.
+     *
+     * Checked before `invited()` so an open project pays one document read
+     * rather than two.
+     */
+    function signupOpen() {
+      return !exists(/databases/$(database)/documents/Config/access)
+        || get(/databases/$(database)/documents/Config/access).data.get('openSignup', true) == true;
+    }
     function isStaff()     { return role() in ['superadmin', 'admin', 'moderator', 'analyst']; }
     function canModerate() { return role() in ['superadmin', 'admin', 'moderator']; }
     function isSuperadmin(){ return role() == 'superadmin'; }
@@ -115,7 +163,9 @@ service cloud.firestore {
       allow create: if isOwner(uid)
         && request.resource.data.get('isPremium', false) == false
         && request.resource.data.get('totalSales', 0) == 0
-        && !request.resource.data.keys().hasAny(['premiumUntil', 'premiumPlan']);
+        && !request.resource.data.keys().hasAny(['premiumUntil', 'premiumPlan'])
+        // While the beta is closed, only an invited address gets a profile.
+        && (signupOpen() || invited());
       allow delete: if isOwner(uid);
       // followersCount is stepped by whoever follows or unfollows them.
       allow update: if (isOwner(uid)
@@ -432,6 +482,35 @@ service cloud.firestore {
     // Reserved for platform-wide settings edited from the admin panel.
     match /AdminSettings/{docId} {
       allow read: if isStaff();
+      allow write: if isSuperadmin();
+    }
+
+    /**
+     * The Wilde 100 allowlist: one document per invited address, id = the
+     * lowercased email.
+     *
+     * No client may read it, invitees included. A hundred email addresses is a
+     * list worth protecting, and anyone who could read it could also enumerate
+     * who was invited. `invited()` above reaches it with exists(), which runs
+     * inside the rules engine and is not subject to these read rules — so the
+     * gate works while the list stays unreadable.
+     *
+     * Seeded with the Admin SDK (scripts/invite.ts), which is also why writes
+     * are closed to staff: the panel has no screen for this, and the Admin SDK
+     * bypasses rules entirely.
+     */
+    match /Invites/{email} {
+      allow read, write: if false;
+    }
+
+    /**
+     * Holds `access`, the one document `signupOpen()` reads. Readable so the
+     * sign-up screen can tell someone the beta is closed instead of letting
+     * them fill in a form that the create rule will reject; writable only by a
+     * superadmin, because flipping it opens or closes the platform.
+     */
+    match /Config/{docId} {
+      allow read: if true;
       allow write: if isSuperadmin();
     }
   }

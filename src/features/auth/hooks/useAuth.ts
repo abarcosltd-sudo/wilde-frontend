@@ -29,10 +29,24 @@ export const useAuth = () => {
                 followersCount: 0, followingCount: 0, worksCount: 0, totalSales: 0, streakCount: 0,
               }, fbUser.uid);
             } catch (err) {
-              // Signed in with Google but no profile to show for it. Left alone
-              // that is a dead end: Firebase says signed in, the app says
-              // nobody is, and the sign-in screen stays up with no explanation.
-              // Say so and sign out, so the next attempt starts clean.
+              /**
+               * A denied write here means the closed-beta gate in
+               * firestore.rules turned them away, not that anything broke. They
+               * keep the session and fall through with no profile, which the
+               * guards read as "go to onboarding" — and onboarding is what
+               * tells them WILDE is invite-only. Signing them out with an error
+               * would send an uninvited person round the same loop forever, and
+               * tell an invited one their account was broken when it is not.
+               */
+              const code = (err as { code?: string })?.code;
+              if (code === 'permission-denied') {
+                store.setUser(null);
+                return;
+              }
+              // Anything else is a real failure. Left alone that is a dead end:
+              // Firebase says signed in, the app says nobody is, and the
+              // sign-in screen stays up with no explanation. Say so and sign
+              // out, so the next attempt starts clean.
               console.error('Failed to create profile for new Google user:', err);
               useUiStore.getState().showToast(
                 "We couldn't finish setting up your account. Please try signing in again.", 'danger');

@@ -1,26 +1,59 @@
 import React, { useState } from 'react';
 import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import { brushOutline, pencilOutline, ticketOutline, bookOutline, cashOutline, earthOutline } from 'ionicons/icons';
-import { useHistory } from 'react-router-dom';
+import { useHistory, Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/slices/authStore';
-import { updateDocument } from '@/firebase/firestore.helpers';
-import { CREATIVE_ROLES, ROUTES } from '@/constants';
+import { updateDocument, createDocument } from '@/firebase/firestore.helpers';
+import { CREATIVE_ROLES, ROUTES, legalRoute } from '@/constants';
 import { Collections } from '@/firebase/firestore.helpers';
 import { CreativeRole } from '@/types';
 import Button from '@/components/ui/Button';
+import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
+import { LEGAL_LAST_UPDATED, OPERATOR } from '@/features/legal/operator';
+import { signOut } from '@/firebase/auth.helpers';
+import { generateUsername } from '@/utils/username';
+import { useUiStore } from '@/store/slices/uiStore';
 
 const SLIDES = [
   { headline: 'Create.\nShare.\nDiscover.', icons: [brushOutline, pencilOutline, ticketOutline], sub: 'Join a community of creatives and bring your ideas to life.' },
   { headline: 'Write.\nPublish.\nEarn.', icons: [bookOutline, cashOutline, earthOutline], sub: 'Turn your creativity into a sustainable career.' },
 ];
 
+/**
+ * Onboarding now has two jobs, because two different people arrive here.
+ *
+ * Someone who signed up through the form already has a profile and only picks
+ * their creative roles — that is the original flow, unchanged.
+ *
+ * Someone who arrived on a passwordless sign-in link has an account and no
+ * profile at all: the link made the account, and nothing has asked them their
+ * name, their handle, or whether they accept the Terms. The sign-up form asks
+ * all three, and a link skips the form entirely, so this page has to ask
+ * instead — the consent record especially, since there is otherwise no evidence
+ * an invitee ever saw the Terms.
+ *
+ * It is also where the closed beta becomes visible. The allowlist is enforced
+ * in firestore.rules, so an uninvited person gets a session and then a denied
+ * write here. That is deliberate: the client never holds the list, cannot be
+ * asked who is on it, and the refusal arrives from the one place that cannot be
+ * talked out of it.
+ */
 const OnboardingPage: React.FC = () => {
   const [slide, setSlide] = useState(0);
   const [selectedRoles, setSelectedRoles] = useState<CreativeRole[]>([]);
   const [loading, setLoading] = useState(false);
-  const { user } = useAuthStore();
+  const [notInvited, setNotInvited] = useState(false);
+  const { user, firebaseUser } = useAuthStore();
+  const showToast = useUiStore(s => s.showToast);
   const history = useHistory();
   const isIdentityStep = slide === SLIDES.length;
+
+  /** No profile yet, so this visit has to make one. */
+  const isNewProfile = !user && !!firebaseUser;
+
+  const [displayName, setDisplayName] = useState<string>(firebaseUser?.displayName ?? '');
+  const [username, setUsername] = useState('');
+  const [accepted, setAccepted] = useState(false);
 
   const toggleRole = (role: CreativeRole) => {
     setSelectedRoles(prev =>
@@ -29,18 +62,132 @@ const OnboardingPage: React.FC = () => {
   };
 
   const handleFinish = async () => {
-    if (!user) return;
     setLoading(true);
-    await updateDocument(Collections.USERS, user.uid, { roles: selectedRoles });
-    history.replace(ROUTES.HOME);
+    try {
+      if (user) {
+        await updateDocument(Collections.USERS, user.uid, { roles: selectedRoles });
+      } else if (firebaseUser) {
+        await createDocument(Collections.USERS, {
+          displayName: displayName.trim() || 'New Creative',
+          /**
+           * Their choice, falling back to a generated handle. Never derived
+           * from the email address: the Users document is world-readable, so
+           * the address stays in Firebase Auth. Nothing in the app enforces
+           * uniqueness — see utils/username — so this is not checked here
+           * either rather than implying a guarantee the rest of the app does
+           * not keep.
+           */
+          username: username.trim().toLowerCase()
+            || generateUsername(displayName || firebaseUser.displayName, firebaseUser.uid),
+          photoURL: firebaseUser.photoURL || undefined,
+          roles: selectedRoles,
+          isPremium: false,
+          followersCount: 0, followingCount: 0, worksCount: 0, totalSales: 0, streakCount: 0,
+          // The consent trail the sign-up form would have recorded.
+          termsAcceptedAt: new Date().toISOString(),
+          termsVersion: LEGAL_LAST_UPDATED,
+        }, firebaseUser.uid);
+      } else {
+        return;
+      }
+      history.replace(ROUTES.HOME);
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
+      if (code === 'permission-denied') {
+        // The rules refused the profile, which during the closed beta means
+        // this address is not on the list. Nothing to retry.
+        setNotInvited(true);
+      } else {
+        console.error('Could not finish onboarding:', code, err);
+        showToast('We could not finish setting up your account. Please try again.', 'danger');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
+  if (notInvited) {
+    return (
+      <IonPage>
+        <IonContent className="ion-padding">
+          <div className="max-w-sm mx-auto pt-16 flex flex-col gap-4 text-center">
+            <img src="/wilde_logo2.png" alt="WILDE" className="w-20 h-20 mx-auto object-contain" />
+            <h2 className="text-2xl font-bold">WILDE is invite-only right now</h2>
+            <p className="text-sm text-wilde-muted">
+              We are opening with a first group of 100 creatives. This address is not
+              on that list yet — if you think it should be, write to{' '}
+              <a href={`mailto:${OPERATOR.supportEmail}`} className="font-semibold text-brand underline">
+                {OPERATOR.supportEmail}
+              </a>.
+            </p>
+            <Button
+              expand="block"
+              onClick={async () => { await signOut(); history.replace(ROUTES.SIGN_IN); }}
+            >
+              Sign out
+            </Button>
+          </div>
+        </IonContent>
+      </IonPage>
+    );
+  }
+
   if (isIdentityStep) {
+    const canFinish = !isNewProfile || (displayName.trim() !== '' && accepted);
     return (
       <IonPage>
         <IonContent className="ion-padding">
           <div className="max-w-sm mx-auto pt-12 flex flex-col gap-4">
             <h2 className="text-2xl font-bold text-center">Who are you?</h2>
+
+            {isNewProfile && (
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="ob-name" className="text-xs text-wilde-muted">Your name</label>
+                  <input
+                    id="ob-name" value={displayName} required
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Ada Okafor" autoComplete="name" className={AUTH_INPUT_CLASS}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="ob-username" className="text-xs text-wilde-muted">
+                    Username <span className="text-wilde-muted">(optional)</span>
+                  </label>
+                  <input
+                    id="ob-username" value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="adawrites" autoComplete="off" className={AUTH_INPUT_CLASS}
+                  />
+                  <p className="text-xs text-wilde-muted">
+                    Leave it blank and we will make one from your name.
+                  </p>
+                </div>
+                {/*
+                  An invitee never saw the sign-up form, so this is the only
+                  place the Terms are put in front of them. Starts unticked:
+                  consent that arrives by default is not consent.
+                */}
+                <label htmlFor="ob-terms" className="flex items-start gap-2 text-xs leading-snug">
+                  <input
+                    id="ob-terms" type="checkbox" checked={accepted}
+                    onChange={(e) => setAccepted(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0"
+                  />
+                  <span>
+                    {"I'm at least 13 and I agree to the "}
+                    <Link to={legalRoute('terms')} className="font-semibold text-brand underline underline-offset-2">
+                      Terms of Service
+                    </Link>
+                    {' and the '}
+                    <Link to={legalRoute('privacy')} className="font-semibold text-brand underline underline-offset-2">
+                      Privacy Policy
+                    </Link>.
+                  </span>
+                </label>
+              </div>
+            )}
+
             <div className="flex flex-col gap-2">
               {CREATIVE_ROLES.map(r => (
                 <button key={r.value}
@@ -53,7 +200,7 @@ const OnboardingPage: React.FC = () => {
                 </button>
               ))}
             </div>
-            <Button expand="block" isLoading={loading} onClick={handleFinish}>
+            <Button expand="block" isLoading={loading} disabled={!canFinish} onClick={handleFinish}>
               Get Started
             </Button>
           </div>
