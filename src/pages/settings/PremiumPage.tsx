@@ -11,12 +11,20 @@ import { formatCurrency } from '@/utils';
 import { apiErrorMessage } from '@/utils/apiError';
 import IconButton from '@/components/ui/IconButton';
 import Button from '@/components/ui/Button';
+import { EXPORT_ENABLED } from '@/features/featureFlags';
 
-/** Only what is built. The numbers come from the server that enforces them. */
+/**
+ * Only what is built — and, now, only what is switched on. Export is still
+ * written and still sold once EXPORT_ENABLED is true, but while it is hidden
+ * the line has to come out too: charging for a plan and listing a benefit the
+ * buyer cannot find is worse than leaving it unmentioned.
+ *
+ * The numbers come from the server that enforces them.
+ */
 const benefits = ({ limits }: PremiumPricing) => [
   `No word limit (free: ${limits.freeWordsPerWork.toLocaleString()} words per work)`,
   `Up to ${limits.promptsPerHour} AI writing prompts an hour (free: ${limits.freePromptsPerDay} a day)`,
-  'Export your work to PDF, Word and plain text',
+  ...(EXPORT_ENABLED ? ['Export your work to PDF, Word and plain text'] : []),
   'A Premium star beside your name',
 ];
 

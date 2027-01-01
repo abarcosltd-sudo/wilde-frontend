@@ -30,6 +30,7 @@ import { recentWriting } from '@/features/ai-assistant/excerpt';
 import {
   exportWork, plainToHtml, EXPORT_FORMATS, ExportFormat,
 } from '@/features/premium/services/export.service';
+import { EXPORT_ENABLED } from '@/features/featureFlags';
 import { escapeHtml, formatBytes } from '@/utils';
 import { useConfirm, usePrompt } from '@/hooks/useDialog';
 import { saveStatusFor } from '@/utils/workFlow';
@@ -360,7 +361,9 @@ const WritingStudioPage: React.FC = () => {
             {/* The cover strip below is now always present and is itself the
                 picker, so a header button would be a second way to do the same
                 thing — and one that can't be dropped onto. */}
-            <IconButton icon={downloadOutline} label="Export" onClick={handleExport} />
+            {EXPORT_ENABLED && (
+              <IconButton icon={downloadOutline} label="Export" onClick={handleExport} />
+            )}
           </div>
           {/* Says what state the work is in, and offers the two things that only
               make sense once it is live: see it as readers do, or take it down. */}
