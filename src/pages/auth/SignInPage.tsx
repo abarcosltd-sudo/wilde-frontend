@@ -9,6 +9,7 @@ import PasswordInput from '@/components/ui/PasswordInput';
 import { AUTH_INPUT_CLASS } from '@/pages/auth/authInput';
 import { googleSignInError } from '@/utils/authErrors';
 import { useUiStore } from '@/store/slices/uiStore';
+import { PASSWORDLESS_ONLY } from '@/features/auth/authMode';
 
 const SignInPage: React.FC = () => {
   const history = useHistory();
@@ -53,6 +54,9 @@ const SignInPage: React.FC = () => {
    * enforced in firestore.rules.
    */
   const handleEmailLink = async () => {
+    // Two things can start this — the button and Enter in the field — so a
+    // second call while one is in flight is ignored rather than sending twice.
+    if (isLinkBusy) return;
     const field = document.getElementById('email') as HTMLInputElement | null;
     const email = field?.value.trim() ?? '';
     if (!email) {
@@ -104,24 +108,64 @@ const SignInPage: React.FC = () => {
       <IonContent className="ion-padding">
         <div className="flex flex-col gap-4 max-w-sm mx-auto pt-16">
           <img src="/wilde_logo2.png" alt="WILDE" className="w-20 h-20 mx-auto object-contain" />
-          <form onSubmit={handleSignIn} className="flex flex-col gap-3">
+          {/*
+            With no password field there is nothing for the submit handler to
+            read, so the form asks for a link instead. Left on handleSignIn it
+            would read the password element and throw on null.
+          */}
+          <form
+            onSubmit={PASSWORDLESS_ONLY
+              ? (e => { e.preventDefault(); void handleEmailLink(); })
+              : handleSignIn}
+            className="flex flex-col gap-3"
+          >
             <label htmlFor="email" className="text-xs text-wilde-muted">Email</label>
+            {/*
+              Enter is wired to the key rather than left to the form. The only
+              control here is an ion-button, whose real button sits in shadow
+              DOM, so the browser's implicit-submission rule cannot see a
+              submit control in this form and never fires one — verified in
+              the browser, where neither Enter nor the button reached the
+              handler through onSubmit.
+            */}
             <input id="email" name="email" type="email" placeholder="you@example.com" autoComplete="email"
-              className={AUTH_INPUT_CLASS} />
-            <label htmlFor="password" className="text-xs text-wilde-muted">Password</label>
-            <PasswordInput id="password" name="password" placeholder="••••••••" autoComplete="current-password"
-              className={AUTH_INPUT_CLASS} />
-            <button type="button"
-              onClick={() => history.push(ROUTES.FORGOT_PASSWORD)}
-              className="text-right text-xs text-wilde-muted underline min-h-11">
-              Forgot Password?
-            </button>
-            <Button type="submit" expand="block">Sign In</Button>
+              className={AUTH_INPUT_CLASS}
+              onKeyDown={PASSWORDLESS_ONLY
+                ? (e => { if (e.key === 'Enter') { e.preventDefault(); void handleEmailLink(); } })
+                : undefined} />
+            {!PASSWORDLESS_ONLY && (
+              <>
+                <label htmlFor="password" className="text-xs text-wilde-muted">Password</label>
+                <PasswordInput id="password" name="password" placeholder="••••••••" autoComplete="current-password"
+                  className={AUTH_INPUT_CLASS} />
+                <button type="button"
+                  onClick={() => history.push(ROUTES.FORGOT_PASSWORD)}
+                  className="text-right text-xs text-wilde-muted underline min-h-11">
+                  Forgot Password?
+                </button>
+                <Button type="submit" expand="block">Sign In</Button>
+              </>
+            )}
+            {/*
+              Driven by onClick, not by being the form's submit control: an
+              ion-button typed submit did not reach onSubmit when clicked.
+
+              Filled rather than outline: an outline button reads as the
+              secondary choice, and during the beta there is no primary one.
+            */}
+            {PASSWORDLESS_ONLY && (
+              <Button expand="block" onClick={handleEmailLink} isLoading={isLinkBusy}>
+                <IonIcon icon={mailOutline} aria-hidden="true" className="mr-2" />
+                Email me a sign-in link
+              </Button>
+            )}
           </form>
-          <Button variant="outline" expand="block" onClick={handleGoogle} isLoading={isGoogleBusy}>
-            <IonIcon icon={logoGoogle} aria-hidden="true" className="mr-2" />
-            Continue with Google
-          </Button>
+          {!PASSWORDLESS_ONLY && (
+            <Button variant="outline" expand="block" onClick={handleGoogle} isLoading={isGoogleBusy}>
+              <IonIcon icon={logoGoogle} aria-hidden="true" className="mr-2" />
+              Continue with Google
+            </Button>
+          )}
           {/*
             Reads the email already typed above rather than asking for it twice.
             Deliberately says nothing about whether the address is on the list:
@@ -130,15 +174,19 @@ const SignInPage: React.FC = () => {
             enumerate the cohort. The gate is in firestore.rules, where a
             visitor cannot reach it.
           */}
-          <Button variant="outline" expand="block" onClick={handleEmailLink} isLoading={isLinkBusy}>
-            <IonIcon icon={mailOutline} aria-hidden="true" className="mr-2" />
-            Email me a sign-in link
-          </Button>
-          {/* Google sign-in creates the account if none exists, so this button
-              is a sign-up route whatever the page is called. The sign-up form
-              has a consent box; this path cannot, because the account is made
-              inside Google's popup. Stating the terms directly beneath the
-              control that accepts them is the next best thing. */}
+          {!PASSWORDLESS_ONLY && (
+            <Button variant="outline" expand="block" onClick={handleEmailLink} isLoading={isLinkBusy}>
+              <IonIcon icon={mailOutline} aria-hidden="true" className="mr-2" />
+              Email me a sign-in link
+            </Button>
+          )}
+          {/* Both remaining ways in create the account if none exists, so this
+              page is a sign-up route whatever it is called. The sign-up form
+              has a consent box and these paths cannot: a Google account is
+              made inside the popup, and a sign-in link is redeemed before any
+              form is shown. Onboarding asks a link user to accept before it
+              writes their profile, and stating the terms directly beneath the
+              control that accepts them covers the gap in the meantime. */}
           <p className="text-center text-xs leading-snug text-wilde-muted -mt-1">
             {'By continuing you agree to the '}
             <Link to={legalRoute('terms')} className="font-semibold text-brand underline underline-offset-2">
@@ -150,11 +198,16 @@ const SignInPage: React.FC = () => {
             </Link>
             .
           </p>
-          <p className="text-center text-sm text-wilde-muted">
-            {'Do not have an account? '}
-            <button className="underline text-wilde-black"
-              onClick={() => history.push(ROUTES.SIGN_UP)}>Create Account</button>
-          </p>
+          {/* Hidden with the rest of the password flow: it leads to a form
+              whose whole purpose is choosing a password, and during the beta
+              an account comes from an invite rather than from signing up. */}
+          {!PASSWORDLESS_ONLY && (
+            <p className="text-center text-sm text-wilde-muted">
+              {'Do not have an account? '}
+              <button className="underline text-wilde-black"
+                onClick={() => history.push(ROUTES.SIGN_UP)}>Create Account</button>
+            </p>
+          )}
         </div>
       </IonContent>
     </IonPage>
