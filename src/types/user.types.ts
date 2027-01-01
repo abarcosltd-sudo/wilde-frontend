@@ -48,6 +48,19 @@ export interface User {
    */
   termsAcceptedAt?: string;
   termsVersion?: string;
+  /**
+   * When this account finished onboarding.
+   *
+   * Holding a profile is not the same as having been through onboarding:
+   * someone who signs up through the form gets a profile first and is then
+   * sent here to pick their creative roles, so "has a profile" cannot be the
+   * test for whether onboarding is done. This field is that test, and nothing
+   * else sets it.
+   *
+   * Absent on accounts that predate it — treat `undefined` as "not recorded".
+   * Those accounts see onboarding once more and are then marked.
+   */
+  onboardedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
