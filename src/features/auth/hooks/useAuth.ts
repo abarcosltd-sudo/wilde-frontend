@@ -12,6 +12,22 @@ export const useAuth = () => {
 
   useEffect(() => {
     const unsub = subscribeToAuth(async (fbUser) => {
+      /**
+       * Back to loading on *every* auth change, not just the first.
+       *
+       * `isLoading` starts true, so the first resolution is covered: the guards
+       * render nothing until the profile read below finishes. But it was only
+       * ever set false, never true again — so on a second sign-in within the
+       * same page session (sign out, sign back in) the guards were live while
+       * the read was still in flight. They saw a session with no profile, which
+       * is precisely the signal for "needs onboarding", and sent a fully
+       * onboarded member back to onboarding. A page refresh appeared to fix it
+       * because that took the cold-load path again.
+       *
+       * Setting it here makes the window closed on every transition instead of
+       * only the first one.
+       */
+      store.setLoading(true);
       store.setFirebaseUser(fbUser);
       try {
         if (fbUser) {

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { IonPage, IonContent, IonIcon } from '@ionic/react';
 import { brushOutline, pencilOutline, ticketOutline, bookOutline, cashOutline, earthOutline } from 'ionicons/icons';
-import { useHistory, Link } from 'react-router-dom';
+import { useHistory, Link, Redirect } from 'react-router-dom';
 import { useAuthStore } from '@/store/slices/authStore';
 import { updateDocument, createDocument, getDocument } from '@/firebase/firestore.helpers';
 import { CREATIVE_ROLES, ROUTES, legalRoute } from '@/constants';
@@ -51,6 +51,18 @@ const OnboardingPage: React.FC = () => {
   /** No profile yet, so this visit has to make one. */
   const isNewProfile = !user && !!firebaseUser;
 
+  /**
+   * Someone who has already been through onboarding does not see it again,
+   * however they got here — a stale link, a typed URL, or a guard that sent
+   * them while their profile was still loading.
+   *
+   * The test is `onboardedAt`, not the presence of a profile: a sign-up-form
+   * account has a profile *before* it reaches this page and still needs to
+   * choose its roles. Redirecting on "has a profile" would lock those accounts
+   * out of the only step that asks.
+   */
+  const alreadyOnboarded = !!user?.onboardedAt;
+
   const [displayName, setDisplayName] = useState<string>(firebaseUser?.displayName ?? '');
   const [username, setUsername] = useState('');
   const [accepted, setAccepted] = useState(false);
@@ -65,8 +77,38 @@ const OnboardingPage: React.FC = () => {
     setLoading(true);
     try {
       if (user) {
-        await updateDocument(Collections.USERS, user.uid, { roles: selectedRoles });
+        await updateDocument(Collections.USERS, user.uid, {
+          roles: selectedRoles,
+          onboardedAt: new Date().toISOString(),
+        });
       } else if (firebaseUser) {
+        /**
+         * Read before writing, because `createDocument` uses `setDoc` with no
+         * merge: against an existing profile it is a full overwrite, which
+         * would reset followersCount, worksCount, streakCount and bio to their
+         * starting values.
+         *
+         * The store saying there is no profile is not proof there is none. It
+         * is null for the whole of the profile read in useAuth, so anything
+         * that lands here during that window — which is exactly what the
+         * unreset `isLoading` flag used to cause — would have overwritten a
+         * real member's profile. This check answers from the database instead
+         * of from the store, so the race cannot reach the write.
+         */
+        const existing = await getDocument<User>(Collections.USERS, firebaseUser.uid);
+        if (existing) {
+          const onboardedAt = new Date().toISOString();
+          await updateDocument(Collections.USERS, firebaseUser.uid, {
+            roles: selectedRoles,
+            onboardedAt,
+          });
+          // Same value into the store as went into the database, so the
+          // already-onboarded check above is true from here on without
+          // waiting for the profile to be read again.
+          setUser({ ...existing, uid: firebaseUser.uid, roles: selectedRoles, onboardedAt });
+          history.replace(ROUTES.HOME);
+          return;
+        }
         await createDocument(Collections.USERS, {
           displayName: displayName.trim() || 'New Creative',
           /**
@@ -92,6 +134,7 @@ const OnboardingPage: React.FC = () => {
           // The consent trail the sign-up form would have recorded.
           termsAcceptedAt: new Date().toISOString(),
           termsVersion: LEGAL_LAST_UPDATED,
+          onboardedAt: new Date().toISOString(),
         }, firebaseUser.uid);
 
         /**
@@ -125,6 +168,8 @@ const OnboardingPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  if (alreadyOnboarded) return <Redirect to={ROUTES.HOME} />;
 
   if (notInvited) {
     return (
